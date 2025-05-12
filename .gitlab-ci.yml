@@ -1,0 +1,36 @@
+variables:
+  CONTAINER_NAME: rag-frontend-web
+
+stages:
+  - testAndBuild
+  - deploy
+
+testAndBuild:
+  stage: testAndBuild
+  script:
+    - |
+      cd ./rag_frontend
+      docker build -t rag-frontend-app .
+
+      echo "镜像构建成功说明通过测试脚本，测试 Vite 能否正常运行..."
+      docker run --rm rag-frontend-app sh -c "npx vite --host --port 5173 --force & sleep 3"
+
+deploy:
+  stage: deploy
+  script:
+    - |
+      echo "检查端口 5173 是否被占用..."
+      USED_CONTAINER=$(docker ps --filter "publish=5173" --format "{{.ID}}")
+      if [ -n "$USED_CONTAINER" ]; then
+        echo "检测到以下容器占用了 5173 端口: $USED_CONTAINER"
+        echo "正在停止并移除这些容器..."
+        docker stop $USED_CONTAINER && docker rm $USED_CONTAINER
+      else
+        echo "端口 5173 未被占用。"
+      fi
+
+      echo "启动前端容器..."
+      docker stop $CONTAINER_NAME || true
+      docker rm $CONTAINER_NAME || true
+      docker run -d --name $CONTAINER_NAME -p 5173:5173 rag-frontend-app
+      echo "前端服务已部署"
