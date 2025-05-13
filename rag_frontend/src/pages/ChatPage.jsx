@@ -138,7 +138,7 @@ const useStyle = createStyles(({ token, css }) => {
         flex-direction: column;
       flex: 1;
       overflow: auto;
-      padding-right: 10px;
+      padding-right: 0px;
     `,
         loadingMessage: css`
       background-image: linear-gradient(90deg, #ff6b23 0%, #af3cb8 31%, #53b6ff 89%);
@@ -168,20 +168,13 @@ const useStyle = createStyles(({ token, css }) => {
     `,
       markdownWrapper: css`
     font-size: 18px;
-    line-height: 1.7;
+    
     word-break: break-word;
     white-space: pre-wrap; /*  支持 \n 显示换行 */
-  `,
+    `,
+  
     /* 引用资料容器 */
         referenceContainer: css`
-    margin-top: 12px;
-    padding: 12px 16px;
-    background: #f9f9fb;
-    border-left: 4px solid #91caff;
-    border-radius: 8px;
-    font-size: 14px;
-    line-height: 1.6;
-    color: #4a4a4a;
     `,
 
     /* 引用标题样式 */
@@ -198,8 +191,9 @@ const useStyle = createStyles(({ token, css }) => {
     bubbleUser: css`
     background-color: rgba(0, 0, 0, 0.05) !important;
     border-radius: 18px !important;
-    padding: 8px 12px;
-    max-width: 600px; // ✅ 加个 max-width 避免撑满整个右边
+    padding: 6px,6px !important;
+    width:100% !important;
+    max-width: 600px !important; // ✅ 加个 max-width 避免撑满整个右边
     `,
 
     };
@@ -423,7 +417,7 @@ function ChatPage() {
         navigate(`/chat/${msg.id}`, { state: { question: userInput, id: msg.id, description: msg.description } });
     };
 
-    const MOCK_MODE = true; // 控制是否启用 mock 流式输出
+    const MOCK_MODE = false; // 控制是否启用 mock 流式输出
 
     const handleSendMessage = async () => {
         if (!userInput?.trim()) return;
@@ -437,9 +431,7 @@ function ChatPage() {
         if (MOCK_MODE) {
             // 模拟 markdown 回复内容
             const botText = `青少年早恋本质上是青春期情感发展的自然现象，但需要在法律与教育的框架下正确引导。  
-
 从法律层面，早恋本身并不违法，但应注意以下几点：  
-
 1. **保护未成年人权益**：依据《中华人民共和国未成年人保护法》第十六条，任何组织和个人不得侵害未成年人的人身、财产、人格等合法权益。  
 2. **防范性侵风险**：对于未满14周岁的青少年，即使自愿发生性行为，法律仍视为强奸行为（参见《刑法》第236条及相关司法解释）。  
 3. **学校责任**：学校应通过心理疏导和健康教育，引导学生树立正确的情感观念，而非一味打压或忽视。  
@@ -482,7 +474,7 @@ function ChatPage() {
                         return [...updated];
                     });
                 }
-            }, 25);
+            }, 10);
 
         } else {
             try {
@@ -625,21 +617,26 @@ function ChatPage() {
                                 rehypePlugins={[rehypeHighlight]}
                                 />
                                 {/* 📚 引用资料 */}
-                                <ReactMarkdown
+                                {/* <ReactMarkdown
                                         children={msg.reference}
                                         remarkPlugins={[remarkGfm]}
                                         rehypePlugins={[rehypeHighlight]}
-                                    />
-                                {/* {msg.reference && (
+                                    /> */}
+                                {msg.reference && (
                                     <div className={styles.referenceContainer}>
-                                    <h4 className={styles.referenceTitle}>📚 参考资料</h4>
+                                    {/* <h3 className={styles.referenceTitle}>参考内容：</h3> */}
+                                    <ReactMarkdown
+                                        children={"---\n### 参考内容：\n"}
+                                        remarkPlugins={[remarkGfm]}
+                                        rehypePlugins={[rehypeHighlight]}
+                                    />
                                     <ReactMarkdown
                                         children={msg.reference}
                                         remarkPlugins={[remarkGfm]}
                                         rehypePlugins={[rehypeHighlight]}
                                     />
                                     </div>
-                                )}  */}
+                                )} 
                             </div>
                             ),
                         type: msg.sender === 'user' ? 'user' : 'bot',
@@ -650,7 +647,7 @@ function ChatPage() {
                         classNames: {
                         content:
                             msg.sender === 'user'
-                            ? styles.bubbleUser
+                            ? ''
                             : msg.text === '🤖 正在输入中...'
                                 ? styles.loadingMessage
                                 : styles.bubbleContent,
