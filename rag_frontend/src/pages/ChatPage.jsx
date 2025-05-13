@@ -487,7 +487,7 @@ function ChatPage() {
                         if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
                             updated.push({ sender: 'bot', text: '' });
                         }
-                        updated[updated.length - 1].text = chunk;
+                        updated[updated.length - 1].text += chunk;
                         return [...updated];
                     });
                 });
@@ -626,7 +626,7 @@ function ChatPage() {
                                     <div className={styles.referenceContainer}>
                                     {/* <h3 className={styles.referenceTitle}>参考内容：</h3> */}
                                     <ReactMarkdown
-                                        children={"---\n### 参考内容：\n"}
+                                        children={"\n\n---\n### 参考内容：\n"}
                                         remarkPlugins={[remarkGfm]}
                                         rehypePlugins={[rehypeHighlight]}
                                     />
