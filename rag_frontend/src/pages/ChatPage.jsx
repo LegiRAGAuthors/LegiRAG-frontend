@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { AppstoreOutlined, MailOutlined, SettingOutlined } from '@ant-design/icons';
 import { Input, Button, message, Modal, Dropdown, Menu, Avatar, Flex, Space, Spin, Divider, Switch, theme } from 'antd';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -51,6 +52,18 @@ import {
     streamMessage,
 } from '../api/api';
 
+const items = [
+    {
+        key: 'grp',
+        label: '个性化',
+        type: 'group',
+        children: [
+            { key: '13', label: '文书生成' },
+            { key: '14', label: '法律助手' },
+        ],
+    },
+
+];
 
 const useStyle = createStyles(({ token, css }) => {
     return {
@@ -65,7 +78,7 @@ const useStyle = createStyles(({ token, css }) => {
         // sider 样式
         sider: css`
       background: ${token.colorBgLayout}80;
-      width: 320px;
+      width: 280px;
       height: 100%;
       display: flex;
       flex-direction: column;
@@ -95,8 +108,8 @@ const useStyle = createStyles(({ token, css }) => {
         conversations: css`
       flex: 1;
       overflow-y: auto;
-      margin-top: 12px;
-      padding: 0;
+      margin-top: 0px;
+      padding: 10;
 
       .ant-conversations-list {
         padding-inline-start: 0;
@@ -166,29 +179,29 @@ const useStyle = createStyles(({ token, css }) => {
         senderPrompt: css`
       color: ${token.colorText};
     `,
-      markdownWrapper: css`
+        markdownWrapper: css`
     font-size: 18px;
     
     word-break: break-word;
     white-space: pre-wrap; /*  支持 \n 显示换行 */
     `,
-  
-    /* 引用资料容器 */
+
+        /* 引用资料容器 */
         referenceContainer: css`
     `,
 
-    /* 引用标题样式 */
-        referenceTitle:css`
+        /* 引用标题样式 */
+        referenceTitle: css`
     margin-bottom: 8px;
     font-size: 14px;
     font-weight: 600;
     color: #555;
     `,
-    bubbleContent:css`
+        bubbleContent: css`
     background-color: transparent !important;
     box-shadow: none !important;
     `,
-    bubbleUser: css`
+        bubbleUser: css`
     background-color: rgba(0, 0, 0, 0.05) !important;
     border-radius: 18px !important;
     padding: 6px,6px !important;
@@ -199,66 +212,66 @@ const useStyle = createStyles(({ token, css }) => {
     };
 });
 const HOT_TOPICS = {
-  key: '1',
-  label: 'Hot Topics',
-  children: [
-    {
-      key: '1-1',
-      description: 'What has Ant Design X upgraded?',
-      icon: <span style={{ color: '#f93a4a', fontWeight: 700 }}>1</span>,
-    },
-    {
-      key: '1-2',
-      description: 'New AGI Hybrid Interface',
-      icon: <span style={{ color: '#ff6565', fontWeight: 700 }}>2</span>,
-    },
-    {
-      key: '1-3',
-      description: 'What components are in Ant Design X?',
-      icon: <span style={{ color: '#ff8f1f', fontWeight: 700 }}>3</span>,
-    },
-    {
-      key: '1-4',
-      description: 'Come and discover the new design paradigm of the AI era.',
-      icon: <span style={{ color: '#00000040', fontWeight: 700 }}>4</span>,
-    },
-    {
-      key: '1-5',
-      description: 'How to quickly install and import components?',
-      icon: <span style={{ color: '#00000040', fontWeight: 700 }}>5</span>,
-    },
-  ],
+    key: '1',
+    label: 'Hot Topics',
+    children: [
+        {
+            key: '1-1',
+            description: 'What has Ant Design X upgraded?',
+            icon: <span style={{ color: '#f93a4a', fontWeight: 700 }}>1</span>,
+        },
+        {
+            key: '1-2',
+            description: 'New AGI Hybrid Interface',
+            icon: <span style={{ color: '#ff6565', fontWeight: 700 }}>2</span>,
+        },
+        {
+            key: '1-3',
+            description: 'What components are in Ant Design X?',
+            icon: <span style={{ color: '#ff8f1f', fontWeight: 700 }}>3</span>,
+        },
+        {
+            key: '1-4',
+            description: 'Come and discover the new design paradigm of the AI era.',
+            icon: <span style={{ color: '#00000040', fontWeight: 700 }}>4</span>,
+        },
+        {
+            key: '1-5',
+            description: 'How to quickly install and import components?',
+            icon: <span style={{ color: '#00000040', fontWeight: 700 }}>5</span>,
+        },
+    ],
 };
 
 const DESIGN_GUIDE = {
-  key: '2',
-  label: 'Design Guide',
-  children: [
-    {
-      key: '2-1',
-      icon: <HeartOutlined />,
-      label: 'Intention',
-      description: 'AI understands user needs and provides solutions.',
-    },
-    {
-      key: '2-2',
-      icon: <SmileOutlined />,
-      label: 'Role',
-      description: "AI's public persona and image",
-    },
-    {
-      key: '2-3',
-      icon: <CommentOutlined />,
-      label: 'Chat',
-      description: 'How AI Can Express Itself in a Way Users Understand',
-    },
-    {
-      key: '2-4',
-      icon: <PaperClipOutlined />,
-      label: 'Interface',
-      description: 'AI balances "chat" & "do" behaviors.',
-    },
-  ],
+    key: '2',
+    label: 'Design Guide',
+    children: [
+        {
+            key: '2-1',
+            icon: <HeartOutlined />,
+            label: 'Intention',
+            description: 'AI understands user needs and provides solutions.',
+        },
+        {
+            key: '2-2',
+            icon: <SmileOutlined />,
+            label: 'Role',
+            description: "AI's public persona and image",
+        },
+        {
+            key: '2-3',
+            icon: <CommentOutlined />,
+            label: 'Chat',
+            description: 'How AI Can Express Itself in a Way Users Understand',
+        },
+        {
+            key: '2-4',
+            icon: <PaperClipOutlined />,
+            label: 'Interface',
+            description: 'AI balances "chat" & "do" behaviors.',
+        },
+    ],
 };
 
 
@@ -515,6 +528,10 @@ function ChatPage() {
             });
         }
     };
+    const onClick = e => {
+        console.log('click ', e);
+    };
+
     return (
         <div className={styles.layout}>
             {/* 🌟 chatSider */}
@@ -530,13 +547,26 @@ function ChatPage() {
                     <span>Chat with Bot</span>
                 </div>
 
-                <Button type="link" icon={<PlusOutlined />} className={styles.addBtn} onClick={handleNewChat}>
+                <Menu
+                    onClick={onClick}
+                    style={{ width: 256, backgroundColor: 'transparent' }}
+                    defaultSelectedKeys={['13']}
+                    mode="inline"
+                    items={items}
+                />
+
+                <Button type="link" icon={<PlusOutlined />} className={styles.addBtn} onClick={handleNewChat} style={{
+                    outline: 'none',
+                    boxShadow: 'none',
+                    margin: '0 12px', // 控制左右内边距，越小越窄
+                }}>
                     New Chat
                 </Button>
 
                 <Conversations
                     items={historyMessages.map(msg => ({
                         key: msg.id,
+                        group: '历史对话', // 加上这个字段
                         label:
                             editingId === msg.id ? (
                                 <Input
@@ -606,128 +636,128 @@ function ChatPage() {
             {/* 🌟 chatList + chatSender */}
             <div className={styles.chat}>
                 <div className={styles.chatList}>
-                {chatMessages.length > 0 ? (
-                    <Bubble.List
-                    items={chatMessages.map((msg) => ({
-                        content: (
-                            <div className={styles.markdownWrapper}>
-                                <ReactMarkdown
-                                children={msg.text}
-                                remarkPlugins={[remarkGfm]}
-                                rehypePlugins={[rehypeHighlight]}
-                                />
-                                {/* 📚 引用资料 */}
-                                {/* <ReactMarkdown
+                    {chatMessages.length > 0 ? (
+                        <Bubble.List
+                            items={chatMessages.map((msg) => ({
+                                content: (
+                                    <div className={styles.markdownWrapper}>
+                                        <ReactMarkdown
+                                            children={msg.text}
+                                            remarkPlugins={[remarkGfm]}
+                                            rehypePlugins={[rehypeHighlight]}
+                                        />
+                                        {/* 📚 引用资料 */}
+                                        {/* <ReactMarkdown
                                         children={msg.reference}
                                         remarkPlugins={[remarkGfm]}
                                         rehypePlugins={[rehypeHighlight]}
                                     /> */}
-                                {msg.reference && (
-                                    <div className={styles.referenceContainer}>
-                                    {/* <h3 className={styles.referenceTitle}>参考内容：</h3> */}
-                                    <ReactMarkdown
-                                        children={"\n\n---\n### 参考内容：\n"}
-                                        remarkPlugins={[remarkGfm]}
-                                        rehypePlugins={[rehypeHighlight]}
-                                    />
-                                    <ReactMarkdown
-                                        children={msg.reference}
-                                        remarkPlugins={[remarkGfm]}
-                                        rehypePlugins={[rehypeHighlight]}
-                                    />
+                                        {msg.reference && (
+                                            <div className={styles.referenceContainer}>
+                                                {/* <h3 className={styles.referenceTitle}>参考内容：</h3> */}
+                                                <ReactMarkdown
+                                                    children={"\n\n---\n### 参考内容：\n"}
+                                                    remarkPlugins={[remarkGfm]}
+                                                    rehypePlugins={[rehypeHighlight]}
+                                                />
+                                                <ReactMarkdown
+                                                    children={msg.reference}
+                                                    remarkPlugins={[remarkGfm]}
+                                                    rehypePlugins={[rehypeHighlight]}
+                                                />
+                                            </div>
+                                        )}
                                     </div>
-                                )} 
-                            </div>
-                            ),
-                        type: msg.sender === 'user' ? 'user' : 'bot',
-                        placement: msg.sender === 'user' ? 'end' : 'start',
-                        typing: msg.text === '🤖 正在输入中...'
-                        ? { step: 5, interval: 20, suffix: <>💗</> }
-                        : false,
-                        classNames: {
-                        content:
-                            msg.sender === 'user'
-                            ? ''
-                            : msg.text === '🤖 正在输入中...'
-                                ? styles.loadingMessage
-                                : styles.bubbleContent,
-                        },
-                        footer:
-                        msg.sender === 'bot' ? (
-                            <>
-                            {/* ✨ 机器人 footer 操作区 */}
-                            <div className={styles.botActions}>
-                                <Button type="text" size="small" icon={<ReloadOutlined />} />
-                                <Button type="text" size="small" icon={<CopyOutlined />} />
-                                <Button type="text" size="small" icon={<LikeOutlined />} />
-                                <Button type="text" size="small" icon={<DislikeOutlined />} />
-                            </div>
-                            </>
-                        ) : undefined,
-                    }))}
-                    style={{ height: '100%' }}
-                    roles={{
-                        user: { placement: 'end'},
-                        bot: {
-                        placement: 'start',
-                        loadingRender: () => <Spin size="small" />,
-                        },
-                    }}
-                    />
-                ) : (
-                    <Space direction="vertical" size={16} className={styles.placeholder}>
-                        <Welcome
-                            variant="borderless"
-                            icon="https://mdn.alipayobjects.com/huamei_iwk9zp/afts/img/A*s5sNRo5LjfQAAAAAAAAAAAAADgCCAQ/fmt.webp"
-                            title="Hello, 欢迎使用您的“法宝”小助手"
-                            description="Base on Ant Design, AGI product interface solution, create a better intelligent vision~"
-                            extra={
-                            <Space>
-                                <Button icon={<ShareAltOutlined />} />
-                                <Button icon={<EllipsisOutlined />} />
-                            </Space>
-                            }
+                                ),
+                                type: msg.sender === 'user' ? 'user' : 'bot',
+                                placement: msg.sender === 'user' ? 'end' : 'start',
+                                typing: msg.text === '🤖 正在输入中...'
+                                    ? { step: 5, interval: 20, suffix: <>💗</> }
+                                    : false,
+                                classNames: {
+                                    content:
+                                        msg.sender === 'user'
+                                            ? ''
+                                            : msg.text === '🤖 正在输入中...'
+                                                ? styles.loadingMessage
+                                                : styles.bubbleContent,
+                                },
+                                footer:
+                                    msg.sender === 'bot' ? (
+                                        <>
+                                            {/* ✨ 机器人 footer 操作区 */}
+                                            <div className={styles.botActions}>
+                                                <Button type="text" size="small" icon={<ReloadOutlined />} />
+                                                <Button type="text" size="small" icon={<CopyOutlined />} />
+                                                <Button type="text" size="small" icon={<LikeOutlined />} />
+                                                <Button type="text" size="small" icon={<DislikeOutlined />} />
+                                            </div>
+                                        </>
+                                    ) : undefined,
+                            }))}
+                            style={{ height: '100%' }}
+                            roles={{
+                                user: { placement: 'end' },
+                                bot: {
+                                    placement: 'start',
+                                    loadingRender: () => <Spin size="small" />,
+                                },
+                            }}
                         />
-                        <Flex gap={16}>
-                            <Prompts
-                            items={[HOT_TOPICS]}
-                            styles={{
-                                list: { height: '100%' },
-                                item: {
-                                flex: 1,
-                                backgroundImage: 'linear-gradient(123deg, #e5f4ff 0%, #efe7ff 100%)',
-                                borderRadius: 12,
-                                border: 'none',
-                                },
-                                subItem: { padding: 0, background: 'transparent' },
-                            }}
-                            onItemClick={(info) => {
-                                // onSubmit(info.data.description as string);
-                            }}
-                            className={styles.chatPrompt}
+                    ) : (
+                        <Space direction="vertical" size={16} className={styles.placeholder}>
+                            <Welcome
+                                variant="borderless"
+                                icon="https://mdn.alipayobjects.com/huamei_iwk9zp/afts/img/A*s5sNRo5LjfQAAAAAAAAAAAAADgCCAQ/fmt.webp"
+                                title="Hello, 欢迎使用您的“法宝”小助手"
+                                description="Base on Ant Design, AGI product interface solution, create a better intelligent vision~"
+                                extra={
+                                    <Space>
+                                        <Button icon={<ShareAltOutlined />} />
+                                        <Button icon={<EllipsisOutlined />} />
+                                    </Space>
+                                }
                             />
+                            <Flex gap={16}>
+                                <Prompts
+                                    items={[HOT_TOPICS]}
+                                    styles={{
+                                        list: { height: '100%' },
+                                        item: {
+                                            flex: 1,
+                                            backgroundImage: 'linear-gradient(123deg, #e5f4ff 0%, #efe7ff 100%)',
+                                            borderRadius: 12,
+                                            border: 'none',
+                                        },
+                                        subItem: { padding: 0, background: 'transparent' },
+                                    }}
+                                    onItemClick={(info) => {
+                                        // onSubmit(info.data.description as string);
+                                    }}
+                                    className={styles.chatPrompt}
+                                />
 
-                            <Prompts
-                            items={[DESIGN_GUIDE]}
-                            styles={{
-                                item: {
-                                flex: 1,
-                                backgroundImage: 'linear-gradient(123deg, #e5f4ff 0%, #efe7ff 100%)',
-                                borderRadius: 12,
-                                border: 'none',
-                                },
-                                subItem: { background: '#ffffffa6' },
-                            }}
-                            onItemClick={(info) => {
-                                // onSubmit(info.data.description as string);
-                            }}
-                            className={styles.chatPrompt}
-                            />
-                        </Flex>
-                    </Space>
-                )}
-                
-                <div ref={messagesEndRef} />
+                                <Prompts
+                                    items={[DESIGN_GUIDE]}
+                                    styles={{
+                                        item: {
+                                            flex: 1,
+                                            backgroundImage: 'linear-gradient(123deg, #e5f4ff 0%, #efe7ff 100%)',
+                                            borderRadius: 12,
+                                            border: 'none',
+                                        },
+                                        subItem: { background: '#ffffffa6' },
+                                    }}
+                                    onItemClick={(info) => {
+                                        // onSubmit(info.data.description as string);
+                                    }}
+                                    className={styles.chatPrompt}
+                                />
+                            </Flex>
+                        </Space>
+                    )}
+
+                    <div ref={messagesEndRef} />
                 </div>
 
 
