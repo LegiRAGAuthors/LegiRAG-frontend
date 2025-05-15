@@ -1,0 +1,318 @@
+import React, { useState, useEffect } from 'react';
+import { Outlet } from 'react-router-dom';
+
+import { Input, Button, Modal, Menu, theme } from 'antd';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+    CloudDownloadOutlined,
+    DeleteOutlined,
+    EditOutlined,
+    PlusOutlined,
+} from '@ant-design/icons';
+import { Conversations } from '@ant-design/x';
+import { createStyles } from 'antd-style';
+import {
+    newChat,
+    allHistory,
+    getChatDetails,
+    changeDiscription,
+    deleteChat,
+} from '../api/api';
+
+const useStyle = createStyles(({ token, css }) => ({
+    layout: css`
+    width: 100%;
+    min-width: 1000px;
+    height: 100vh;
+    display: flex;
+    background: ${token.colorBgContainer};
+    font-family: AlibabaPuHuiTi, ${token.fontFamily}, sans-serif;
+  `,
+    sider: css`
+    background: ${token.colorBgLayout}80;
+    width: 280px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 0 12px;
+    box-sizing: border-box;
+  `,
+    logo: css`
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    padding: 0 24px;
+    box-sizing: border-box;
+    gap: 8px;
+    margin: 24px 0;
+
+    span {
+      font-weight: bold;
+      color: ${token.colorText};
+      font-size: 16px;
+    }
+  `,
+    addBtn: css`
+    background: #1677ff0f;
+    border: 1px solid #1677ff34;
+    height: 40px;
+  `,
+    conversations: css`
+    flex: 1;
+    overflow-y: auto;
+    margin-top: 6px;
+    padding: 10px;
+
+    .ant-conversations-list {
+      padding-inline-start: 0;
+    }
+  `,
+    groupTitle: css`
+    :global(.ant-conversations-group-title) {
+      font-weight: bold !important;
+      color: #000 !important;
+    }
+  `,
+    siderFooter: css`
+    height: 40px;
+    border-top: 1px solid ${token.colorBorderSecondary};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: #888;
+  `,
+    chatContent: css`
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+`,
+
+}));
+
+const SidebarLayout = () => {
+    const { styles } = useStyle();
+    const location = useLocation();
+    const navigate = useNavigate();
+    const { token } = theme.useToken();
+
+    const [historyMessages, setHistoryMessages] = useState([]);
+    const [editingId, setEditingId] = useState(null);
+    const [newDescription, setNewDescription] = useState('');
+    const [userName] = useState(localStorage.getItem('username'));
+    const activeId = location.state?.id;
+
+
+    // 提取为单独函数
+    const loadHistory = async () => {
+        try {
+            const res = await allHistory();
+            setHistoryMessages(res.data);
+        } catch (e) {
+            Modal.error({ title: '加载失败', content: e.message });
+        }
+    };
+
+    // 初次加载
+    useEffect(() => {
+        loadHistory();
+    }, []);
+    useEffect(() => {
+        const load = async () => {
+            try {
+                const res = await allHistory();
+                setHistoryMessages(res.data);
+            } catch (e) {
+                Modal.error({ title: '加载失败', content: e.message });
+            }
+        };
+
+        load();
+    }, [location.pathname]); // 👈 每次路由变化（包括 /chat/:id）时重新加载
+
+
+
+    const handleNewChat = async () => {
+        const res = await newChat();
+        await loadHistory(); //  创建成功后立即刷新 sidebar 列表
+        navigate(`/chat/${res.data.id}`, {
+            state: { id: res.data.id },
+        });
+    };
+
+    const saveNewDescription = async (msg) => {
+        try {
+            await changeDiscription(msg.id, newDescription);
+            setEditingId(null);
+            setHistoryMessages(
+                historyMessages.map((m) =>
+                    m.id === msg.id ? { ...m, description: newDescription } : m
+                )
+            );
+        } catch {
+            Modal.error({ title: '更新失败' });
+        }
+    };
+
+    const handleDelete = async (msg) => {
+        try {
+            await deleteChat(msg.id);
+            setHistoryMessages(historyMessages.filter((m) => m.id !== msg.id));
+        } catch (e) {
+            Modal.error({ title: '删除失败', content: e.message });
+        }
+    };
+
+    const handleDownload = async (msg) => {
+        try {
+            const res = await getChatDetails(msg.id);
+            const messages = res.data.map((item) => ({
+                input: item.question,
+                output: item.answer,
+                contexts: item.reference,
+            }));
+
+            const csvContent = [
+                ['input', 'output', 'contexts'],
+                ...messages.map((m) => [m.input, m.output, m.contexts]),
+            ]
+                .map((row) => row.map((cell) => `"${cell}"`).join(','))
+                .join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `chat_${msg.id}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+        } catch (e) {
+            Modal.error({ title: '导出失败', content: e.message });
+        }
+    };
+
+    return (
+        <div className={styles.layout}>
+            <div className={styles.sider}>
+                <div className={styles.logo}>
+                    <img
+                        src="https://mdn.alipayobjects.com/huamei_iwk9zp/afts/img/A*eco6RrQhxbMAAAAAAAAAAAAADgCCAQ/original"
+                        width={24}
+                        height={24}
+                        alt="logo"
+                        draggable={false}
+                    />
+                    <span>Chat App</span>
+                </div>
+
+                {/* 中间内容撑满 */}
+                <div style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflowY: 'auto',
+                    minHeight: 0,
+                }}>
+                    < Menu
+                        style={{ width: 256, backgroundColor: 'transparent' }}
+                        mode="inline"
+                        items={[
+                            {
+                                key: 'grp',
+                                label: <span style={{ fontWeight: 'bold', color: 'black' }}>个性化</span>,
+                                type: 'group',
+                                children: [
+                                    { key: '1', label: '文书生成' },
+                                    { key: '2', label: '法律助手' },
+                                ],
+                            },
+                        ]}
+                    />
+
+                    <Button
+                        type="link"
+                        icon={<PlusOutlined />}
+                        className={styles.addBtn}
+                        onClick={handleNewChat}
+                        style={{ margin: '6px 12px' }}
+                    >
+                        New Chat
+                    </Button>
+
+                    <Conversations
+                        items={historyMessages.map((msg) => ({
+                            key: msg.id,
+                            group: '历史对话',
+                            label:
+                                editingId === msg.id ? (
+                                    <Input
+                                        value={newDescription}
+                                        onChange={(e) => setNewDescription(e.target.value)}
+                                        onPressEnter={() => saveNewDescription(msg)}
+                                        onBlur={() => saveNewDescription(msg)}
+                                        autoFocus
+                                    />
+                                ) : (
+                                    <span
+                                        onClick={() =>
+                                            navigate(`/chat/${msg.id}`, {
+                                                state: { id: msg.id, description: msg.description },
+                                            })
+                                        }
+                                    >
+                                        {msg.description}
+                                    </span>
+                                ),
+                            msg,
+                        }))}
+                        activeKey={activeId}
+                        className={`${styles.conversations} ${styles.groupTitle}`}
+                        onActiveChange={(key) => {
+                            const msg = historyMessages.find((m) => m.id === key);
+                            navigate(`/chat/${msg.id}`, {
+                                state: { id: msg.id, description: msg.description },
+                            });
+                        }}
+                        groupable
+                        styles={{ item: { padding: '0 8px' } }}
+                        menu={(item) => ({
+                            items: [
+                                {
+                                    key: 'rename',
+                                    label: '重命名',
+                                    icon: <EditOutlined />,
+                                    onClick: () => {
+                                        setEditingId(item.msg.id);
+                                        setNewDescription(item.msg.description);
+                                    },
+                                },
+                                {
+                                    key: 'delete',
+                                    label: '删除',
+                                    icon: <DeleteOutlined />,
+                                    onClick: () => handleDelete(item.msg),
+                                },
+                                {
+                                    key: 'export',
+                                    label: '导出',
+                                    icon: <CloudDownloadOutlined />,
+                                    onClick: () => handleDownload(item.msg),
+                                },
+                            ],
+                        })}
+                    />
+                </div>
+
+                {/* 固定底部用户名 */}
+                <label className={styles.siderFooter}>{userName}</label>
+            </div>
+            <div className={styles.chatContent}>   {/* 右侧内容区 */}
+                <Outlet />
+            </div>
+        </div >
+    );
+};
+
+export default SidebarLayout;

@@ -2,7 +2,8 @@
   --input-height: 36px;
   --input-font-size: 16px;
   /* 新增蓝色系颜色变量 */
-  --primary-color: #5573fa;  /* 主蓝色 */
+  --primary-color: #5573fa;
+  /* 主蓝色 */
 }
 
 
@@ -10,13 +11,20 @@
 .ant-btn-primary {
   background-color: var(--primary-color) !important;
   border-color: var(--primary-color) !important;
+  color: #fff;
+  outline: none;
+  box-shadow: none;
+  transition: all 0.3s ease;
 }
 
 .ant-btn-primary:hover,
 .ant-btn-primary:focus {
-  background-color: color-mix(in srgb, var(--primary-color), black 15%) !important;
-  border-color: color-mix(in srgb, var(--primary-color), black 15%) !important;
+  background-color: color-mix(in srgb, var(--primary-color), black 10%) !important;
+  border-color: color-mix(in srgb, var(--primary-color), black 10%) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color), #ffffff 70%);
+  outline: none;
 }
+
 
 /* 链接按钮样式 */
 .auth-footer .ant-btn-link {
@@ -29,6 +37,10 @@
 
 
 
+.ant-conversations-group-title {
+  font-weight: bold !important;
+  color: #000 !important;
+}
 
 .auth-header {
   position: absolute;
@@ -87,36 +99,42 @@
 /* 修改 body，确保它本身就是 100% 高度 */
 html,
 body {
-    height: 100%;
-    overflow: hidden;
-    width: 100%;
-    font-family: "SimSun", "宋体", "Songti SC", serif;
-    /* 禁止滚动条 */
+  height: 100%;
+  overflow: hidden;
+  width: 100%;
+  font-family: "SimSun", "宋体", "Songti SC", serif;
+  /* 禁止滚动条 */
 }
 
 body {
-    background: linear-gradient(90deg, #C7C5F4, #776BCC);
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: center;
-    font-family: Raleway, sans-serif;
+  background: linear-gradient(90deg, #C7C5F4, #776BCC);
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  font-family: Raleway, sans-serif;
 }
 
 
 * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: Raleway, sans-serif;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: Raleway, sans-serif;
 }
 
 body {
-    background: linear-gradient(90deg, #C7C5F4, #776BCC);
+  background: linear-gradient(90deg, #C7C5F4, #776BCC);
 }
-ul, ol {
-    padding-left: 1.0em; /* 显式设置 Markdown 列表的缩进 */
+
+ul,
+ol {
+  padding-left: 1.0em;
+  /* 显式设置 Markdown 列表的缩进 */
 }
-p, ul, ol {
+
+p,
+ul,
+ol {
   margin-bottom: 0em;
 }

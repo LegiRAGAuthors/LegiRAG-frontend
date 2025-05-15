@@ -41,7 +41,6 @@ import {
 } from '@ant-design/x';
 
 import { createStyles } from 'antd-style';
-import dayjs from 'dayjs';
 
 import {
     newChat,
@@ -52,18 +51,6 @@ import {
     streamMessage,
 } from '../api/api';
 
-const items = [
-    {
-        key: 'grp',
-        label: '个性化',
-        type: 'group',
-        children: [
-            { key: '13', label: '文书生成' },
-            { key: '14', label: '法律助手' },
-        ],
-    },
-
-];
 
 const useStyle = createStyles(({ token, css }) => {
     return {
@@ -362,75 +349,51 @@ function ChatPage() {
         getChatMessages();
     }, [id]);
 
-    const saveNewDescription = async (msg) => {
-        try {
-            await changeDiscription(msg.id, newDescription);
-            setEditingId(null);
-            const updated = historyMessages.map((item) =>
-                item.id === msg.id ? { ...item, description: newDescription } : item
-            );
-            setHistoryMessages(updated);
-        } catch {
-            message.error('更新失败');
-        }
-    };
 
-    const handleRename = (msg) => {
-        setEditingId(msg.id);
-        setNewDescription(msg.description);
-    };
 
-    const handleDelete = async (msg) => {
-        try {
-            await deleteChat(msg.id);
-            const updated = historyMessages.filter((item) => item.id !== msg.id);
-            setHistoryMessages(updated);
-        } catch (error) {
-            Modal.error({
-                title: '删除失败',
-                content: error.response?.data?.message || error.message,
-            });
-        }
-    };
 
-    const handleDownload = async (msg) => {
-        try {
-            const response = await getChatDetails(msg.id);
-            const messages = response.data.map((item) =>
-            ({
-                input: item.question,
-                output: item.answer,
-                contexts: item.reference
-            })
-            );
-
-            const csvContent = [
-                ['input', 'output', 'contexts'],
-                ...messages.map((m) => [m.input, m.output, m.contexts]),
-            ]
-                .map((row) => row.map((cell) => `"${cell}"`).join(','))
-                .join('\n');
-
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `chat_${msg.id}.csv`;
-            link.click();
-            URL.revokeObjectURL(url);
-        } catch (error) {
-            Modal.error({
-                title: '导出失败',
-                content: error.response?.data?.message || error.message,
-            });
-        }
-    };
-
-    const handleDescriptionClick = (msg) => {
-        navigate(`/chat/${msg.id}`, { state: { question: userInput, id: msg.id, description: msg.description } });
-    };
 
     const MOCK_MODE = false; // 控制是否启用 mock 流式输出
+    useEffect(() => {
+        if (question && question.trim()) {
+            // 自动发送跳转时传入的问题
+            autoSendMessage(question);
+        }
+    }, [question]);
+
+    const autoSendMessage = async (q) => {
+        if (!q.trim()) return;
+        const userMessage = { sender: 'user', text: q };
+        setChatMessages((prev) => [...prev, userMessage]);
+
+        const typingMsg = { sender: 'bot', text: '🤖 正在输入中...' };
+        setChatMessages((prev) => [...prev, typingMsg]);
+
+        try {
+            await streamMessage(id, q, (chunk) => {
+                setChatMessages((prev) => {
+                    const updated = [...prev];
+                    if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                        updated.pop();
+                    }
+                    if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
+                        updated.push({ sender: 'bot', text: '' });
+                    }
+                    updated[updated.length - 1].text += chunk;
+                    return [...updated];
+                });
+            });
+        } catch (error) {
+            Modal.error({
+                title: '自动发送失败',
+                content: error.response?.data?.message || error.message || '服务器错误',
+            });
+            setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在输入中...'));
+        }
+
+        setUserInput(''); // 清空 input
+    };
+
 
     const handleSendMessage = async () => {
         if (!userInput?.trim()) return;
@@ -517,301 +480,188 @@ function ChatPage() {
     };
 
 
-    const handleNewChat = async () => {
-        try {
-            const response = await newChat();
-            navigate(`/chat/${response.data.id}`, { state: { question: '', id: response.data.id } });
-        } catch (error) {
-            Modal.error({
-                title: '新对话创建失败',
-                content: error.response?.data?.message || error.message,
-            });
-        }
-    };
-    const onClick = e => {
-        console.log('click ', e);
-    };
 
     return (
-        <div className={styles.layout}>
-            {/* 🌟 chatSider */}
-            <div className={styles.sider}>
-                <div className={styles.logo}>
-                    <img
-                        src="https://mdn.alipayobjects.com/huamei_iwk9zp/afts/img/A*eco6RrQhxbMAAAAAAAAAAAAADgCCAQ/original"
-                        draggable={false}
-                        alt="logo"
-                        width={24}
-                        height={24}
-                    />
-                    <span>Chat with Bot</span>
-                </div>
 
-                <Menu
-                    onClick={onClick}
-                    style={{ width: 256, backgroundColor: 'transparent' }}
-                    defaultSelectedKeys={['13']}
-                    mode="inline"
-                    items={items}
-                />
 
-                <Button type="link" icon={<PlusOutlined />} className={styles.addBtn} onClick={handleNewChat} style={{
-                    outline: 'none',
-                    boxShadow: 'none',
-                    margin: '0 12px', // 控制左右内边距，越小越窄
-                }}>
-                    New Chat
-                </Button>
-
-                <Conversations
-                    items={historyMessages.map(msg => ({
-                        key: msg.id,
-                        group: '历史对话', // 加上这个字段
-                        label:
-                            editingId === msg.id ? (
-                                <Input
-                                    value={newDescription}
-                                    onChange={(e) => setNewDescription(e.target.value)}
-                                    onPressEnter={() => saveNewDescription(msg)}
-                                    onBlur={() => saveNewDescription(msg)}
-                                    autoFocus
-                                    size="small"
-                                />
-                            ) : (
-                                <span onClick={() => handleDescriptionClick(msg)}>{msg.description}</span>
-                            ),
-                        msg, // 附加原始数据
-                    }))}
-                    className={styles.conversations}
-                    activeKey={id}
-                    onActiveChange={val =>
-                        __awaiter(void 0, void 0, void 0, function* () {
-                            var _a;
-                            (_a = abortController.current) === null || _a === void 0 ? void 0 : _a.abort();
-                            const clickedMsg = historyMessages.find(m => m.id === val);
-                            if (clickedMsg) {
-                                handleDescriptionClick(clickedMsg);
-                            }
-
-                            setTimeout(() => {
-                                setCurConversation(val);
-                                setMessages(
-                                    (messageHistory === null || messageHistory === void 0
-                                        ? void 0
-                                        : messageHistory[val]) || [],
-                                );
-                            }, 100);
-                        })
-                    }
-                    groupable
-                    styles={{ item: { padding: '0 8px' } }}
-                    menu={item => ({
-                        items: [
-                            {
-                                key: '1',
-                                label: '重命名',
-                                icon: <EditOutlined />,
-                                onClick: () => handleRename(item.msg),
-                            },
-                            {
-                                key: '2',
-                                label: '删除',
-                                icon: <DeleteOutlined />,
-                                danger: true,
-                                onClick: () => handleDelete(item.msg),
-                            },
-                            {
-                                key: '3',
-                                label: '导出',
-                                icon: <CloudDownloadOutlined />,
-                                onClick: () => handleDownload(item.msg),
-                            },
-                        ],
-                    })}
-                />
-
-                <label className={styles.siderFooter}>{userName}</label>
-            </div>
-
-            {/* 🌟 chatList + chatSender */}
-            <div className={styles.chat}>
-                <div className={styles.chatList}>
-                    {chatMessages.length > 0 ? (
-                        <Bubble.List
-                            items={chatMessages.map((msg) => ({
-                                content: (
-                                    <div className={styles.markdownWrapper}>
-                                        <ReactMarkdown
-                                            children={msg.text}
-                                            remarkPlugins={[remarkGfm]}
-                                            rehypePlugins={[rehypeHighlight]}
-                                        />
-                                        {/* 📚 引用资料 */}
-                                        {/* <ReactMarkdown
+        <div className={styles.chat}>
+            <label className={styles.chatName}>{description}</label>
+            <div className={styles.chatList}>
+                {chatMessages.length > 0 ? (
+                    <Bubble.List
+                        items={chatMessages.map((msg) => ({
+                            content: (
+                                <div className={styles.markdownWrapper}>
+                                    <ReactMarkdown
+                                        children={msg.text}
+                                        remarkPlugins={[remarkGfm]}
+                                        rehypePlugins={[rehypeHighlight]}
+                                    />
+                                    {/* 📚 引用资料 */}
+                                    {/* <ReactMarkdown
                                         children={msg.reference}
                                         remarkPlugins={[remarkGfm]}
                                         rehypePlugins={[rehypeHighlight]}
                                     /> */}
-                                        {msg.reference && (
-                                            <div className={styles.referenceContainer}>
-                                                {/* <h3 className={styles.referenceTitle}>参考内容：</h3> */}
-                                                <ReactMarkdown
-                                                    children={"\n\n---\n### 参考内容：\n"}
-                                                    remarkPlugins={[remarkGfm]}
-                                                    rehypePlugins={[rehypeHighlight]}
-                                                />
-                                                <ReactMarkdown
-                                                    children={msg.reference}
-                                                    remarkPlugins={[remarkGfm]}
-                                                    rehypePlugins={[rehypeHighlight]}
-                                                />
-                                            </div>
-                                        )}
-                                    </div>
-                                ),
-                                type: msg.sender === 'user' ? 'user' : 'bot',
-                                placement: msg.sender === 'user' ? 'end' : 'start',
-                                typing: msg.text === '🤖 正在输入中...'
-                                    ? { step: 5, interval: 20, suffix: <>💗</> }
-                                    : false,
-                                classNames: {
-                                    content:
-                                        msg.sender === 'user'
-                                            ? ''
-                                            : msg.text === '🤖 正在输入中...'
-                                                ? styles.loadingMessage
-                                                : styles.bubbleContent,
-                                },
-                                footer:
-                                    msg.sender === 'bot' ? (
-                                        <>
-                                            {/* ✨ 机器人 footer 操作区 */}
-                                            <div className={styles.botActions}>
-                                                <Button type="text" size="small" icon={<ReloadOutlined />} />
-                                                <Button type="text" size="small" icon={<CopyOutlined />} />
-                                                <Button type="text" size="small" icon={<LikeOutlined />} />
-                                                <Button type="text" size="small" icon={<DislikeOutlined />} />
-                                            </div>
-                                        </>
-                                    ) : undefined,
-                            }))}
-                            style={{ height: '100%' }}
-                            roles={{
-                                user: { placement: 'end' },
-                                bot: {
-                                    placement: 'start',
-                                    loadingRender: () => <Spin size="small" />,
-                                },
-                            }}
-                        />
-                    ) : (
-                        <Space direction="vertical" size={16} className={styles.placeholder}>
-                            <Welcome
-                                variant="borderless"
-                                icon="https://mdn.alipayobjects.com/huamei_iwk9zp/afts/img/A*s5sNRo5LjfQAAAAAAAAAAAAADgCCAQ/fmt.webp"
-                                title="Hello, 欢迎使用您的“法宝”小助手"
-                                description="Base on Ant Design, AGI product interface solution, create a better intelligent vision~"
-                                extra={
-                                    <Space>
-                                        <Button icon={<ShareAltOutlined />} />
-                                        <Button icon={<EllipsisOutlined />} />
-                                    </Space>
-                                }
-                            />
-                            <Flex gap={16}>
-                                <Prompts
-                                    items={[HOT_TOPICS]}
-                                    styles={{
-                                        list: { height: '100%' },
-                                        item: {
-                                            flex: 1,
-                                            backgroundImage: 'linear-gradient(123deg, #e5f4ff 0%, #efe7ff 100%)',
-                                            borderRadius: 12,
-                                            border: 'none',
-                                        },
-                                        subItem: { padding: 0, background: 'transparent' },
-                                    }}
-                                    onItemClick={(info) => {
-                                        // onSubmit(info.data.description as string);
-                                    }}
-                                    className={styles.chatPrompt}
-                                />
-
-                                <Prompts
-                                    items={[DESIGN_GUIDE]}
-                                    styles={{
-                                        item: {
-                                            flex: 1,
-                                            backgroundImage: 'linear-gradient(123deg, #e5f4ff 0%, #efe7ff 100%)',
-                                            borderRadius: 12,
-                                            border: 'none',
-                                        },
-                                        subItem: { background: '#ffffffa6' },
-                                    }}
-                                    onItemClick={(info) => {
-                                        // onSubmit(info.data.description as string);
-                                    }}
-                                    className={styles.chatPrompt}
-                                />
-                            </Flex>
-                        </Space>
-                    )}
-
-                    <div ref={messagesEndRef} />
-                </div>
-
-
-                <label className={styles.chatName}>{description}</label>
-
-                <Sender
-                    className={styles.sender}
-                    value={userInput}
-                    onChange={setUserInput}
-                    autoSize={{ minRows: 2, maxRows: 6 }}
-                    placeholder="Press Enter to send message"
-                    onSubmit={() => {
-                        handleSendMessage();
-                        setLoading(true);
-                    }}
-                    onCancel={() => {
-                        setLoading(false);
-                    }}
-                    actions={false} // 不使用默认 actions，完全自定义 footer
-                    footer={({ components }) => {
-                        const { SendButton, LoadingButton, SpeechButton } = components;
-                        return (
-                            <Flex justify="space-between" align="center">
-                                {/* 🌟 左侧按钮组 */}
-                                <Flex gap="small" align="center">
-                                    <Button style={iconStyle} type="text" icon={<LinkOutlined />} />
-                                    <Divider type="vertical" />
-                                    Deep Thinking
-                                    <Switch size="small" />
-                                    <Divider type="vertical" />
-                                    <Button icon={<SearchOutlined />}>Global Search</Button>
-                                </Flex>
-
-                                {/* 🌟 右侧操作按钮 */}
-                                <Flex align="center">
-                                    <Button type="text" style={iconStyle} icon={<ApiOutlined />} />
-                                    <Divider type="vertical" />
-                                    <SpeechButton style={iconStyle} />
-                                    <Divider type="vertical" />
-                                    {loading ? (
-                                        <LoadingButton type="default" />
-                                    ) : (
-                                        <SendButton type="primary" disabled={!userInput?.trim()} />
+                                    {msg.reference && (
+                                        <div className={styles.referenceContainer}>
+                                            {/* <h3 className={styles.referenceTitle}>参考内容：</h3> */}
+                                            <ReactMarkdown
+                                                children={"\n\n---\n### 参考内容：\n"}
+                                                remarkPlugins={[remarkGfm]}
+                                                rehypePlugins={[rehypeHighlight]}
+                                            />
+                                            <ReactMarkdown
+                                                children={msg.reference}
+                                                remarkPlugins={[remarkGfm]}
+                                                rehypePlugins={[rehypeHighlight]}
+                                            />
+                                        </div>
                                     )}
-                                </Flex>
-                            </Flex>
-                        );
-                    }}
-                />
+                                </div>
+                            ),
+                            type: msg.sender === 'user' ? 'user' : 'bot',
+                            placement: msg.sender === 'user' ? 'end' : 'start',
+                            typing: msg.text === '🤖 正在输入中...'
+                                ? { step: 5, interval: 20, suffix: <>💗</> }
+                                : false,
+                            classNames: {
+                                content:
+                                    msg.sender === 'user'
+                                        ? ''
+                                        : msg.text === '🤖 正在输入中...'
+                                            ? styles.loadingMessage
+                                            : styles.bubbleContent,
+                            },
+                            footer:
+                                msg.sender === 'bot' ? (
+                                    <>
+                                        {/* ✨ 机器人 footer 操作区 */}
+                                        <div className={styles.botActions}>
+                                            <Button type="text" size="small" icon={<ReloadOutlined />} />
+                                            <Button type="text" size="small" icon={<CopyOutlined />} />
+                                            <Button type="text" size="small" icon={<LikeOutlined />} />
+                                            <Button type="text" size="small" icon={<DislikeOutlined />} />
+                                        </div>
+                                    </>
+                                ) : undefined,
+                        }))}
+                        style={{ height: '100%' }}
+                        roles={{
+                            user: { placement: 'end' },
+                            bot: {
+                                placement: 'start',
+                                loadingRender: () => <Spin size="small" />,
+                            },
+                        }}
+                    />
+                ) : (
+                    <Space direction="vertical" size={16} className={styles.placeholder}>
+                        <Welcome
+                            variant="borderless"
+                            icon="https://mdn.alipayobjects.com/huamei_iwk9zp/afts/img/A*s5sNRo5LjfQAAAAAAAAAAAAADgCCAQ/fmt.webp"
+                            title="Hello, 欢迎使用您的“法宝”小助手"
+                            description="Base on Ant Design, AGI product interface solution, create a better intelligent vision~"
+                            extra={
+                                <Space>
+                                    <Button icon={<ShareAltOutlined />} />
+                                    <Button icon={<EllipsisOutlined />} />
+                                </Space>
+                            }
+                        />
+                        <Flex gap={16}>
+                            <Prompts
+                                items={[HOT_TOPICS]}
+                                styles={{
+                                    list: { height: '100%' },
+                                    item: {
+                                        flex: 1,
+                                        backgroundImage: 'linear-gradient(123deg, #e5f4ff 0%, #efe7ff 100%)',
+                                        borderRadius: 12,
+                                        border: 'none',
+                                    },
+                                    subItem: { padding: 0, background: 'transparent' },
+                                }}
+                                onItemClick={(info) => {
+                                    // onSubmit(info.data.description as string);
+                                }}
+                                className={styles.chatPrompt}
+                            />
 
+                            <Prompts
+                                items={[DESIGN_GUIDE]}
+                                styles={{
+                                    item: {
+                                        flex: 1,
+                                        backgroundImage: 'linear-gradient(123deg, #e5f4ff 0%, #efe7ff 100%)',
+                                        borderRadius: 12,
+                                        border: 'none',
+                                    },
+                                    subItem: { background: '#ffffffa6' },
+                                }}
+                                onItemClick={(info) => {
+                                    // onSubmit(info.data.description as string);
+                                }}
+                                className={styles.chatPrompt}
+                            />
+                        </Flex>
+                    </Space>
+                )}
+
+                <div ref={messagesEndRef} />
             </div>
+
+
+
+            <Sender
+                className={styles.sender}
+                value={userInput}
+                onChange={setUserInput}
+                autoSize={{ minRows: 2, maxRows: 6 }}
+                placeholder="Press Enter to send message"
+                onSubmit={() => {
+                    handleSendMessage();
+                    setLoading(true);
+                }}
+                onCancel={() => {
+                    setLoading(false);
+                }}
+                actions={false} // 不使用默认 actions，完全自定义 footer
+                footer={({ components }) => {
+                    const { SendButton, LoadingButton, SpeechButton } = components;
+                    return (
+                        <Flex justify="space-between" align="center">
+                            {/* 🌟 左侧按钮组 */}
+                            <Flex gap="small" align="center">
+                                <Button style={iconStyle} type="text" icon={<LinkOutlined />} />
+                                <Divider type="vertical" />
+                                Deep Thinking
+                                <Switch size="small" />
+                                <Divider type="vertical" />
+                                <Button icon={<SearchOutlined />}>Global Search</Button>
+                            </Flex>
+
+                            {/* 🌟 右侧操作按钮 */}
+                            <Flex align="center">
+                                <Button type="text" style={iconStyle} icon={<ApiOutlined />} />
+                                <Divider type="vertical" />
+                                <SpeechButton style={iconStyle} />
+                                <Divider type="vertical" />
+                                {loading ? (
+                                    <LoadingButton type="default" />
+                                ) : (
+                                    <SendButton type="primary" disabled={!userInput?.trim()} />
+                                )}
+                            </Flex>
+                        </Flex>
+                    );
+                }}
+            />
         </div>
+
     );
 
 }
 
 export default ChatPage;
+

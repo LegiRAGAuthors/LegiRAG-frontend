@@ -5,16 +5,28 @@ import RegisterPage from './pages/RegisterPage';
 import ChatPage from './pages/ChatPage';
 import Navbar from './components/Navbar';
 import ChatStartPage from './pages/ChatStartPage';
+// App.jsx 或 router.jsx
+import SidebarLayout from './components/SideBarLayout';
 
 function App() {
   return (
     <Router>
       <Routes>
+        {/* 登录/注册页面，不需要侧边栏 */}
         <Route path="/" element={<LoginPage />} />
+        <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/chat" element={<ChatStartPage />} />
-        <Route path="/chat/:id" element={<ChatPage />} />
-        <Route path="/login" element={<LoginPage />} /> {/* 添加了 /login 路由配置 */}
+
+        {/* 所有聊天相关页面共用一个带侧边栏的布局 */}
+        <Route element={<SidebarLayout />}>
+          <Route path="/chat" element={<ChatStartPage />} />
+          <Route path="/chat/:id" element={<ChatPage />} />
+          <Route path="/helper" element={<HelperPage />} />
+          <Route path="/tool" element={<ToolPage />} />
+          <Route path="/todos" element={<TodoPage />} />
+          <Route path="/knowledge" element={<KnowledgeChoosePage />} />
+          <Route path="/knowledge/:typeid" element={<KnowledgeManagementPage />} />
+        </Route>
       </Routes>
     </Router>
   );

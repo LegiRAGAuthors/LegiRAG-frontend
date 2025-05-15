@@ -59,27 +59,16 @@ import {
 const items = [
   {
     key: 'grp',
-    label: '个性化',
+    label: <span style={{ fontWeight: 'bold', color: 'black' }}>个性化</span>,
     type: 'group',
     children: [
-      { key: '13', label: '文书生成' },
-      { key: '14', label: '法律助手' },
+      { key: '1', label: '文书生成' },
+      { key: '2', label: '法律助手' },
     ],
   },
 
 ];
 
-const set2 = [
-  {
-    key: 'grp',
-    label: '历史对话',
-    type: 'group',
-    children: [
-
-    ],
-  },
-
-];
 const useStyle = createStyles(({ token, css }) => {
   return {
     layout: css`
@@ -119,7 +108,6 @@ const useStyle = createStyles(({ token, css }) => {
       background: #1677ff0f;
       border: 1px solid #1677ff34;
       height: 40px;
-      
     `,
     conversations: css`
       flex: 1;
@@ -337,217 +325,34 @@ function ChatStartPage() {
     getChatMessages();
   }, [id]);
 
-  const saveNewDescription = async (msg) => {
-    try {
-      await changeDiscription(msg.id, newDescription);
-      setEditingId(null);
-      const updated = historyMessages.map((item) =>
-        item.id === msg.id ? { ...item, description: newDescription } : item
-      );
-      setHistoryMessages(updated);
-    } catch {
-      message.error('更新失败');
-    }
-  };
 
-  const handleRename = (msg) => {
-    setEditingId(msg.id);
-    setNewDescription(msg.description);
-  };
-
-  const handleDelete = async (msg) => {
-    try {
-      await deleteChat(msg.id);
-      const updated = historyMessages.filter((item) => item.id !== msg.id);
-      setHistoryMessages(updated);
-    } catch (error) {
-      Modal.error({
-        title: '删除失败',
-        content: error.response?.data?.message || error.message,
-      });
-    }
-  };
-
-  const handleDownload = async (msg) => {
-    try {
-      const response = await getChatDetails(msg.id);
-      const messages = response.data.map((item) =>
-      ({
-        input: item.question,
-        output: item.answer,
-        contexts: item.reference
-      })
-      );
-
-      const csvContent = [
-        ['input', 'output', 'contexts'],
-        ...messages.map((m) => [m.input, m.output, m.contexts]),
-      ]
-        .map((row) => row.map((cell) => `"${cell}"`).join(','))
-        .join('\n');
-
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `chat_${msg.id}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      Modal.error({
-        title: '导出失败',
-        content: error.response?.data?.message || error.message,
-      });
-    }
-  };
-
-  const handleDescriptionClick = (msg) => {
-    navigate(`/chat/${msg.id}`, { state: { question: userInput, id: msg.id, description: msg.description } });
-  };
 
   const handleSendMessage = async () => {
-    if (!userInput) return;
-    console.log("userInput:" + userInput)
+    if (!userInput.trim()) return;
+    setLoading(true);
     try {
       const response = await newChat();
-      console.log("newChat response:" + response)
-      navigate(`/chat/${response.data.id}`, { state: { question: userInput, id: response.data.id, description: response.data.description } });
-      Modal.success({
-        title: '新对话创建成功',
-        content: response.data.id
+      const chatId = response.data.id;
+      navigate(`/chat/${chatId}`, {
+        state: {
+          id: chatId,
+          question: userInput,
+          description: response.data.description || '新建对话',
+        },
       });
-
     } catch (error) {
-      const errorMsg = error.response?.data?.message || error.message;
-      // Modal.error({
-      //     title: '新对话创建失败',
-      //     content: errorMsg || '服务器错误',
-      // });
-    }
-
-  };
-  const handleNewChat = async () => {
-    try {
-      const response = await newChat();
-      console.log("success, newChat response:", response)
-      navigate(`/chat/${response.data.id}`, { state: { question: userInput, id: response.data.id, description: response.data.description } });
-      console.log("navigate to /chat/" + response.data.id)
-
-    } catch (error) {
-      const errorMsg = error.response?.data?.message || error.message;
-      console.log("fail, newChat response:" + response)
       Modal.error({
-        title: '新对话创建失败',
-        content: errorMsg || '服务器错误',
+        title: '新建对话失败',
+        content: error.response?.data?.message || error.message || '网络错误',
       });
+    } finally {
+      setLoading(false);
     }
-    console.log("end of handleNewCHat")
-
-  }
-  const onClick = e => {
-    console.log('click ', e);
   };
+
 
   return (
     <div className={styles.layout}>
-      {/* 🌟 chatSider */}
-      <div className={styles.sider}>
-        <div className={styles.logo}>
-          <img
-            src="https://mdn.alipayobjects.com/huamei_iwk9zp/afts/img/A*eco6RrQhxbMAAAAAAAAAAAAADgCCAQ/original"
-            draggable={false}
-            alt="logo"
-            width={24}
-            height={24}
-          />
-          <span>Chat with Bot</span>
-        </div>
-        <Menu
-          onClick={onClick}
-          style={{ width: 256, backgroundColor: 'transparent' }}
-          defaultSelectedKeys={['13']}
-          mode="inline"
-          items={items}
-        />
-
-        <Button type="link" icon={<PlusOutlined />} className={styles.addBtn} onClick={handleNewChat} style={{
-          outline: 'none',
-          boxShadow: 'none',
-          margin: '0 12px', // 控制左右内边距，越小越窄
-        }}>
-          New Chat
-        </Button>
-
-        <Conversations
-          items={historyMessages.map(msg => ({
-            key: msg.id,
-            group: '历史对话', // 加上这个字段
-            label:
-              editingId === msg.id ? (
-                <Input
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
-                  onPressEnter={() => saveNewDescription(msg)}
-                  onBlur={() => saveNewDescription(msg)}
-                  autoFocus
-                  size="small"
-                />
-              ) : (
-                <span onClick={() => handleDescriptionClick(msg)}>{msg.description}</span>
-              ),
-            msg, // 附加原始数据
-          }))}
-          className={styles.conversations}
-          activeKey={id}
-          onActiveChange={val =>
-            __awaiter(void 0, void 0, void 0, function* () {
-              var _a;
-              (_a = abortController.current) === null || _a === void 0 ? void 0 : _a.abort();
-              const clickedMsg = historyMessages.find(m => m.id === val);
-              if (clickedMsg) {
-                handleDescriptionClick(clickedMsg);
-              }
-              setTimeout(() => {
-                setCurConversation(val);
-                setMessages(
-                  (messageHistory === null || messageHistory === void 0
-                    ? void 0
-                    : messageHistory[val]) || [],
-                );
-              }, 100);
-            })
-          }
-          groupable
-          styles={{ item: { padding: '0 8px' } }}
-          menu={item => ({
-            items: [
-              {
-                key: '1',
-                label: '重命名',
-                icon: <EditOutlined />,
-                onClick: () => handleRename(item.msg),
-              },
-              {
-                key: '2',
-                label: '删除',
-                icon: <DeleteOutlined />,
-                danger: true,
-                onClick: () => handleDelete(item.msg),
-              },
-              {
-                key: '3',
-                label: '导出',
-                icon: <CloudDownloadOutlined />,
-                onClick: () => handleDownload(item.msg),
-              },
-            ],
-          })}
-        />
-
-        <label className={styles.siderFooter}>{userName}</label>
-      </div>
-
-      {/* 🌟 chatList + chatSender */}
       <div className={styles.chat}>
         <div className={styles.chatList}>
           {chatMessages.length > 0 ? (
