@@ -3,6 +3,11 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ChatPage from './pages/ChatPage';
+import HelperPage from './pages/HelperPage';
+import ToolPage from './pages/ToolPage';
+import TodoPage from './pages/TodoPage';
+import KnowledgeChoosePage from './pages/KnowledgeChoosePage';
+import KnowledgeManagementPage from './pages/KnowledgeManagementPage';
 import Navbar from './components/Navbar';
 import ChatStartPage from './pages/ChatStartPage';
 // App.jsx 或 router.jsx
