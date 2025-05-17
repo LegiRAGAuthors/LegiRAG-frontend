@@ -1,0 +1,26 @@
+.transparent-select .ant-select-selector {
+    background-color: transparent !important;
+    border: none !important;
+    /* 去除边框 */
+    box-shadow: none !important;
+    /* 去除 focus 时边框阴影 */
+    color: #333;
+    /* 字体颜色自定义 */
+}
+
+.transparent-select .ant-select-selection-placeholder {
+    color: #aaa;
+}
+
+/* 下拉菜单透明 */
+.transparent-dropdown {
+    background-color: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(4px);
+    /* 可选毛玻璃 */
+}
+
+/* 下拉项内容颜色 */
+.transparent-dropdown .ant-select-item-option-content {
+    color: #333;
+}

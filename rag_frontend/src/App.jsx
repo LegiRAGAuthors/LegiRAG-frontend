@@ -5,6 +5,7 @@ import RegisterPage from './pages/RegisterPage';
 import ChatPage from './pages/ChatPage';
 import HelperPage from './pages/HelperPage';
 import ToolPage from './pages/ToolPage';
+import ToolDetailPage from './pages/ToolDetailPage';
 import TodoPage from './pages/TodoPage';
 import KnowledgeChoosePage from './pages/KnowledgeChoosePage';
 import KnowledgeManagementPage from './pages/KnowledgeManagementPage';
@@ -28,6 +29,7 @@ function App() {
           <Route path="/chat/:id" element={<ChatPage />} />
           <Route path="/helper" element={<HelperPage />} />
           <Route path="/tool" element={<ToolPage />} />
+          <Route path="/tool/:typeid" element={<ToolDetailPage />} />
           <Route path="/todos" element={<TodoPage />} />
           <Route path="/knowledge" element={<KnowledgeChoosePage />} />
           <Route path="/knowledge/:typeid" element={<KnowledgeManagementPage />} />

@@ -1,0 +1,720 @@
+var __rest =
+    (this && this.__rest) ||
+    function (s, e) {
+        var t = {};
+        for (var p in s)
+            if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0) t[p] = s[p];
+        if (s != null && typeof Object.getOwnPropertySymbols === 'function')
+            for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+                if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
+                    t[p[i]] = s[p[i]];
+            }
+        return t;
+    };
+
+
+
+import { Input, Button, message, Modal, Dropdown, Menu, Avatar, Flex, List, Space, Spin, Divider, Switch, theme, Typography, Splitter, Card, Radio, Form, Progress, Select } from 'antd';
+import VirtualList from 'rc-virtual-list';
+import React, { useState, useEffect, useRef } from 'react';
+import { AppstoreOutlined, MailOutlined, SettingOutlined } from '@ant-design/icons';
+import { useLocation, useNavigate } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeHighlight from 'rehype-highlight';
+import { ApiOutlined, LinkOutlined, SearchOutlined } from '@ant-design/icons';
+import {
+
+    CopyOutlined,
+    DeleteOutlined,
+    DislikeOutlined,
+    LikeOutlined,
+    ReloadOutlined,
+
+} from '@ant-design/icons';
+import {
+    Attachments,
+    Bubble,
+    Conversations,
+    Prompts,
+    Sender,
+    Welcome,
+    useXAgent,
+    useXChat,
+} from '@ant-design/x';
+
+import { createStyles } from 'antd-style';
+
+import {
+    newChat,
+    allHistory,
+    getChatDetails,
+    changeDiscription,
+    deleteChat,
+    streamMessage,
+} from '../api/api';
+const useStyle = createStyles(({ token, css }) => {
+    return {
+        layout: css`
+      width: 100%;
+      min-width: 1000px;
+      height: 100vh;
+      display: flex;
+      background: ${token.colorBgContainer};
+      font-family: AlibabaPuHuiTi, ${token.fontFamily}, sans-serif;
+    `,
+        // sider 样式
+        sider: css`
+      background: ${token.colorBgLayout}80;
+      width: 280px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 0 12px;
+      box-sizing: border-box;
+    `,
+        logo: css`
+      display: flex;
+      align-items: center;
+      justify-content: start;
+      padding: 0 24px;
+      box-sizing: border-box;
+      gap: 8px;
+      margin: 24px 0;
+
+      span {
+        font-weight: bold;
+        color: ${token.colorText};
+        font-size: 16px;
+      }
+    `,
+        addBtn: css`
+      background: #1677ff0f;
+      border: 1px solid #1677ff34;
+      height: 40px;
+    `,
+        conversations: css`
+      flex: 1;
+      overflow-y: auto;
+      margin-top: 0px;
+      padding: 10;
+
+      .ant-conversations-list {
+        padding-inline-start: 0;
+      }
+    `,
+        siderFooter: css`
+      border-top: 1px solid ${token.colorBorderSecondary};
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    `,
+        // chat list 样式
+        chat: css`
+      width: 100%;
+      max-width: 960px;
+      height:100%;
+      margin: 0 auto;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: ${token.paddingLG}px;
+      gap: 16px;
+    `,
+        chatPrompt: css`
+      .ant-prompts-label {
+        color: #000000e0 !important;
+      }
+      .ant-prompts-desc {
+        color: #000000a6 !important;
+        width: 100%;
+      }
+      .ant-prompts-icon {
+        color: #000000a6 !important;
+      }
+    `,
+        chatList: css`
+        display: flex;
+        flex-direction: column;
+      flex: 1;
+      overflow: auto;
+      padding-right: 0px;
+    `,
+        loadingMessage: css`
+      background-image: linear-gradient(90deg, #ff6b23 0%, #af3cb8 31%, #53b6ff 89%);
+      background-size: 100% 2px;
+      background-repeat: no-repeat;
+      background-position: bottom;
+    `,
+        placeholder: css`
+        padding-top: 32px;
+        display: flex;
+        flex-direction: column;
+        align-items: center; /* 水平居中 */
+        justify-content: center; /* 可选：垂直居中 */
+        height: 100%; /* 如果你想让它在父容器内垂直居中 */
+    `,
+        // sender 样式
+        sender: css`
+      box-shadow: ${token.boxShadow};
+      color: ${token.colorText};
+    `,
+        speechButton: css`
+      font-size: 18px;
+      color: ${token.colorText} !important;
+    `,
+        senderPrompt: css`
+      color: ${token.colorText};
+    `,
+        markdownWrapper: css`
+    font-size: 18px;
+    
+    word-break: break-word;
+    white-space: pre-wrap; /*  支持 \n 显示换行 */
+    `,
+
+        /* 引用资料容器 */
+        referenceContainer: css`
+    `,
+
+        /* 引用标题样式 */
+        referenceTitle: css`
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #555;
+    `,
+        bubbleContent: css`
+    background-color: transparent !important;
+    box-shadow: none !important;
+    `,
+        bubbleUser: css`
+    background-color: rgba(0, 0, 0, 0.05) !important;
+    border-radius: 18px !important;
+    padding: 6px,6px !important;
+    width:100% !important;
+    max-width: 600px !important; // ✅ 加个 max-width 避免撑满整个右边
+    `,
+
+    };
+});
+const { Title, Paragraph } = Typography;
+
+const Desc = props => (
+    <Flex justify="center" align="center" style={{ height: '100%' }}>
+        <Typography.Title type="secondary" level={5} style={{ whiteSpace: 'nowrap' }}>
+            {props.text}
+        </Typography.Title>
+    </Flex>
+);
+// 左右拖拽面板的容器组件
+const CustomSplitter = ({ style, ...restProps }) => {
+    return (
+        <Splitter
+            style={{
+                boxShadow: '0 0 10px rgba(0, 0, 0, 0.05)',
+                borderRadius: 8,
+                overflow: 'hidden',
+                ...style,
+            }}
+            {...restProps}
+        >
+            {restProps.children}
+        </Splitter>
+    );
+};
+
+// 假问卷数据
+const questions = [
+    {
+        id: 1,
+        question: '你是男性还是女性？',
+        options: ['男性', '女性'],
+    },
+    {
+        id: 2,
+        question: '你的婚姻状况是？',
+        options: ['未婚', '已婚', '离异'],
+    },
+    {
+        id: 3,
+        question: '你在职吗？',
+        options: ['是', '否'],
+    },
+];
+
+const ToolDetailPage = () => {
+    const location = useLocation();
+    const { styles } = useStyle();
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [form] = Form.useForm();
+
+    const currentQuestion = questions[currentIndex];
+
+    const { question, id, description } = location.state || {};
+    const navigate = useNavigate();
+
+    const [userInput, setUserInput] = useState(question || '');
+    const [chatMessages, setChatMessages] = useState([]);
+    const [historyMessages, setHistoryMessages] = useState([]);
+    const [newDescription, setNewDescription] = useState('');
+    const [editingId, setEditingId] = useState(null);
+    const [curConversation, setCurConversation] = useState(null);
+    const [userName] = useState(localStorage.getItem('username'));
+    const [loading, setLoading] = useState(false);
+    const { token } = theme.useToken();
+    const [rightSize, setRightSize] = useState(0); // 初始右侧为 0%
+    const [isAnimating, setIsAnimating] = useState(true); // 动画进行中
+    useEffect(() => {
+        let progress = 0;
+        const target = 50; // 最终目标右侧为 50%
+        const steps = 20;
+        const duration = 1000;
+        const interval = duration / steps;
+
+        const timer = setInterval(() => {
+            progress++;
+            const nextSize = (progress / steps) * target;
+            setRightSize(nextSize);
+            if (progress >= steps) clearInterval(timer);
+        }, interval);
+
+        return () => clearInterval(timer);
+    }, []);
+    // 拖动事件处理（动画期间不允许调整）
+    const handleResize = (newSizes) => {
+        if (!isAnimating) {
+            setRightSize(newSizes.right); // 假设 newSizes 结构为 { left: xx, right: xx }
+        }
+    };
+
+    const messagesEndRef = useRef(null);
+    // let scrollPending = false;
+
+    // const scrollToBottom = () => {
+    // if (!scrollPending) {
+    //     scrollPending = true;
+    //     requestAnimationFrame(() => {
+    //     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    //     scrollPending = false;
+    //     });
+    // }
+    // };
+    const scrollToBottom = () => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    };
+    const iconStyle = {
+        fontSize: 18,
+        color: token.colorText,
+    };
+    React.useEffect(() => {
+        if (loading) {
+            const timer = setTimeout(() => {
+                setLoading(false);
+                setValue('');
+                console.log('Send message successfully!');
+            }, 2000);
+            return () => {
+                clearTimeout(timer);
+            };
+        }
+    }, [loading]);
+
+    useEffect(() => {
+        scrollToBottom();
+    }, [chatMessages]);
+
+    useEffect(() => {
+        const getHistoryChats = async () => {
+            try {
+                const response = await allHistory();
+                setHistoryMessages(response.data);
+            } catch (error) {
+                const errorMsg = error.response?.data?.message || error.message;
+                Modal.error({
+                    title: '历史加载失败',
+                    content: errorMsg || '服务器错误',
+                });
+            }
+        };
+
+        const getChatMessages = async () => {
+            try {
+                const response = await getChatDetails(id);
+                const messages = response.data.map((item) => [
+                    { sender: 'user', text: item.question },
+                    {
+                        sender: 'bot',
+                        text: item.answer,
+                        reference: item.reference,
+                    },
+
+                ]).flat();
+                setChatMessages(messages);
+            } catch (error) { }
+        };
+
+        setChatMessages([]);
+        getHistoryChats();
+        getChatMessages();
+    }, [id]);
+
+
+    const MOCK_MODE = false; // 控制是否启用 mock 流式输出
+    useEffect(() => {
+        if (question && question.trim()) {
+            // 自动发送跳转时传入的问题
+            autoSendMessage(question);
+        }
+    }, [question]);
+
+    const autoSendMessage = async (q) => {
+        if (!q.trim()) return;
+        const userMessage = { sender: 'user', text: q };
+        setChatMessages((prev) => [...prev, userMessage]);
+
+        const typingMsg = { sender: 'bot', text: '🤖 正在输入中...' };
+        setChatMessages((prev) => [...prev, typingMsg]);
+
+        try {
+            await streamMessage(id, q, (chunk) => {
+                setChatMessages((prev) => {
+                    const updated = [...prev];
+                    if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                        updated.pop();
+                    }
+                    if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
+                        updated.push({ sender: 'bot', text: '' });
+                    }
+                    updated[updated.length - 1].text += chunk;
+                    return [...updated];
+                });
+            });
+        } catch (error) {
+            Modal.error({
+                title: '自动发送失败',
+                content: error.response?.data?.message || error.message || '服务器错误',
+            });
+            setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在输入中...'));
+        }
+
+        setUserInput(''); // 清空 input
+    };
+
+
+    const handleSendMessage = async () => {
+        if (!userInput?.trim()) return;
+
+        const userMessage = { sender: 'user', text: userInput };
+        setChatMessages((prev) => [...prev, userMessage]);
+
+        const typingMsg = { sender: 'bot', text: '🤖 正在输入中...' };
+        setChatMessages((prev) => [...prev, typingMsg]);
+
+        if (MOCK_MODE) {
+            // 模拟 markdown 回复内容
+            const botText = `青少年早恋本质上是青春期情感发展的自然现象，但需要在法律与教育的框架下正确引导。  
+从法律层面，早恋本身并不违法，但应注意以下几点：  
+1. **保护未成年人权益**：依据《中华人民共和国未成年人保护法》第十六条，任何组织和个人不得侵害未成年人的人身、财产、人格等合法权益。  
+2. **防范性侵风险**：对于未满14周岁的青少年，即使自愿发生性行为，法律仍视为强奸行为（参见《刑法》第236条及相关司法解释）。  
+3. **学校责任**：学校应通过心理疏导和健康教育，引导学生树立正确的情感观念，而非一味打压或忽视。  
+4. **家长沟通**：法律不禁止恋爱行为，但《家庭教育促进法》要求监护人积极引导子女行为，协助其树立责任意识和边界意识。  
+5. **社会态度**：法律倡导尊重、理解、适度干预的原则，而非简单粗暴地一刀切。  
+
+> 📌 综上，青少年早恋问题需要家庭、学校和社会共同协作，以法律为底线，以教育为手段，建立健康的青春期情感观。  
+`;
+
+            let i = 0;
+            let current = '';
+
+            const interval = setInterval(() => {
+                if (i < botText.length) {
+                    current += botText[i++];
+                    setChatMessages((prev) => {
+                        const updated = [...prev];
+                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                            updated.pop();
+                        }
+                        if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
+                            updated.push({ sender: 'bot', text: '' });
+                        }
+                        updated[updated.length - 1].text = current;
+                        return [...updated];
+                    });
+                } else {
+                    clearInterval(interval);
+                    // 可选：补充 reference markdown 示例
+                    setChatMessages((prev) => {
+                        const updated = [...prev];
+                        const lastBotMsg = updated[updated.length - 1];
+                        if (lastBotMsg && lastBotMsg.sender === 'bot') {
+                            lastBotMsg.reference = `- 《中华人民共和国未成年人保护法》第十六条
+                                                    - 《中华人民共和国刑法》第236条
+                                                    - 《关于依法惩治性侵害未成年人犯罪的意见》
+                                                    - 《家庭教育促进法》第十条
+                                                    - 《教育法》第四十二条`;
+                        }
+                        return [...updated];
+                    });
+                }
+            }, 10);
+
+        } else {
+            try {
+                await streamMessage(id, userInput, (chunk) => {
+                    setChatMessages((prev) => {
+                        const updated = [...prev];
+                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                            updated.pop();
+                        }
+                        if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
+                            updated.push({ sender: 'bot', text: '' });
+                        }
+                        updated[updated.length - 1].text += chunk;
+                        return [...updated];
+                    });
+                });
+            } catch (error) {
+                Modal.error({
+                    title: '发送失败',
+                    content: error.response?.data?.message || error.message || '服务器错误',
+                });
+                setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在输入中...'));
+            }
+        }
+
+        setUserInput('');
+    };
+
+
+    const handleNext = () => {
+        form.validateFields().then(() => {
+            if (currentIndex < questions.length - 1) {
+                setCurrentIndex(currentIndex + 1);
+                form.resetFields();
+            } else {
+                // 最后一题提交
+                console.log('问卷完成！');
+            }
+        });
+    };
+
+    return (
+        <Flex vertical gap="middle" style={{ height: '100vh', padding: 0 }}>
+            <CustomSplitter style={{ flex: 1 }} >
+
+                <Splitter.Panel
+                    size={`${100 - rightSize}%`}
+                    collapsible
+                    style={{ padding: 0, margin: 16 }}
+                >
+                    <div className={styles.chat}>
+                        <Title level={4}>法律意见书</Title>
+                        <label className={styles.chatName}>{description}</label>
+                        <div className={styles.chatList}>
+                            <Bubble.List
+                                items={chatMessages.map((msg) => ({
+                                    content: (
+                                        <div className={styles.markdownWrapper}>
+                                            <ReactMarkdown
+                                                children={msg.text}
+                                                remarkPlugins={[remarkGfm]}
+                                                rehypePlugins={[rehypeHighlight]}
+                                            />
+                                            {/* 📚 引用资料 */}
+                                            {/* <ReactMarkdown
+                                        children={msg.reference}
+                                        remarkPlugins={[remarkGfm]}
+                                        rehypePlugins={[rehypeHighlight]}
+                                    /> */}
+                                            {msg.reference && (
+                                                <div className={styles.referenceContainer}>
+                                                    {/* <h3 className={styles.referenceTitle}>参考内容：</h3> */}
+                                                    <ReactMarkdown
+                                                        children={"\n\n---\n### 参考内容：\n"}
+                                                        remarkPlugins={[remarkGfm]}
+                                                        rehypePlugins={[rehypeHighlight]}
+                                                    />
+                                                    <ReactMarkdown
+                                                        children={msg.reference}
+                                                        remarkPlugins={[remarkGfm]}
+                                                        rehypePlugins={[rehypeHighlight]}
+                                                    />
+                                                </div>
+                                            )}
+                                        </div>
+                                    ),
+                                    type: msg.sender === 'user' ? 'user' : 'bot',
+                                    placement: msg.sender === 'user' ? 'end' : 'start',
+                                    typing: msg.text === '🤖 正在输入中...'
+                                        ? { step: 5, interval: 20, suffix: <>💗</> }
+                                        : false,
+                                    classNames: {
+                                        content:
+                                            msg.sender === 'user'
+                                                ? ''
+                                                : msg.text === '🤖 正在输入中...'
+                                                    ? styles.loadingMessage
+                                                    : styles.bubbleContent,
+                                    },
+                                    footer:
+                                        msg.sender === 'bot' ? (
+                                            <>
+                                                {/* ✨ 机器人 footer 操作区 */}
+                                                <div className={styles.botActions}>
+                                                    <Button type="text" size="small" icon={<ReloadOutlined />} />
+                                                    <Button type="text" size="small" icon={<CopyOutlined />} />
+                                                    <Button type="text" size="small" icon={<LikeOutlined />} />
+                                                    <Button type="text" size="small" icon={<DislikeOutlined />} />
+                                                </div>
+                                            </>
+                                        ) : undefined,
+                                }))}
+                                style={{ height: '100%' }}
+                                roles={{
+                                    user: { placement: 'end' },
+                                    bot: {
+                                        placement: 'start',
+                                        loadingRender: () => <Spin size="small" />,
+                                    },
+                                }}
+                            />
+                            <div ref={messagesEndRef} />
+                        </div>
+                        <Sender
+                            className={styles.sender}
+                            value={userInput}
+                            onChange={setUserInput}
+                            autoSize={{ minRows: 2, maxRows: 6 }}
+                            placeholder="Press Enter to send message"
+                            onSubmit={() => {
+                                handleSendMessage();
+                                setLoading(true);
+                            }}
+                            onCancel={() => {
+                                setLoading(false);
+                            }}
+                            actions={false} // 不使用默认 actions，完全自定义 footer
+                            footer={({ components }) => {
+                                const { SendButton, LoadingButton, SpeechButton } = components;
+                                return (
+                                    <Flex justify="space-between" align="center">
+                                        {/* 🌟 左侧按钮组 */}
+                                        <Flex gap="small" align="center">
+                                            <Button style={iconStyle} type="text" icon={<LinkOutlined />} />
+                                            <Divider type="vertical" />
+                                            Deep Thinking
+                                            <Switch size="small" />
+                                            <Divider type="vertical" />
+                                            <Button icon={<SearchOutlined />}>Global Search</Button>
+                                        </Flex>
+
+                                        {/* 🌟 右侧操作按钮 */}
+                                        <Flex align="center">
+                                            <Button type="text" style={iconStyle} icon={<ApiOutlined />} />
+                                            <Divider type="vertical" />
+                                            <SpeechButton style={iconStyle} />
+                                            <Divider type="vertical" />
+                                            {loading ? (
+                                                <LoadingButton type="default" />
+                                            ) : (
+                                                <SendButton type="primary" disabled={!userInput?.trim()} />
+                                            )}
+                                        </Flex>
+                                    </Flex>
+                                );
+                            }}
+                        />
+                    </div>
+                </Splitter.Panel>
+
+                {/* 右侧问答区域 */}
+                <Splitter.Panel
+                    size={`${rightSize}%`}
+                    collapsible
+                    style={{ padding: 0, background: '#f7f9fc' }}
+
+                >
+
+                    <Form form={form} layout="vertical">
+                        {/* 顶部标题与进度 */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div>
+                                <Title level={5} style={{ margin: 0 }}>法律意见书</Title>
+                                <Progress percent={8} size="small" showInfo={false} />
+                            </div>
+                            <Button type="link" icon={<ReloadOutlined />}>重答</Button>
+                        </div>
+
+                        {/* 提示说明 */}
+                        <Paragraph type="secondary" style={{ marginTop: 8 }}>
+                            请按提示耐心填写您的情况，问题描述越准确，法律意见越全面精准。咨询过程中我们将严格保障您的隐私安全，涉及姓名、身份证号等个人信息时，您可以使用化名等代替。
+                        </Paragraph>
+
+                        {/* 问题 1 */}
+                        <Card style={{ marginTop: 16 }} bordered={false}>
+                            <Form.Item
+                                label="1 你是男性还是女性？"
+                                name="gender"
+                                rules={[{ required: true, message: '请选择性别' }]}
+                            >
+                                <Radio.Group>
+                                    <Radio value="男">男生</Radio>
+                                    <Radio value="女">女生</Radio>
+                                </Radio.Group>
+                            </Form.Item>
+                        </Card>
+
+                        {/* 问题 2 */}
+                        <Card style={{ marginTop: 16 }} bordered={false}>
+                            <Form.Item
+                                label="2 你的工作地点是？"
+                                name="location"
+                                rules={[{ required: true, message: '请输入工作地点' }]}
+                            >
+                                <Input
+                                    addonAfter={<Button type="link" size="small">修改</Button>}
+                                    placeholder="请输入工作地点"
+                                />
+                            </Form.Item>
+                        </Card>
+
+                        {/* 问题 3 */}
+                        <Card
+                            style={{ marginTop: 16, borderColor: '#1677ff' }}
+                            bodyStyle={{ borderColor: '#1677ff' }}
+                        >
+                            <Form.Item
+                                label="3 你想了解以下哪些假期问题？"
+                                name="holidayIssues"
+                                rules={[{ required: true, message: '请选择至少一项' }]}
+                            >
+                                <Select
+                                    mode="multiple"
+                                    placeholder="请选择"
+                                    options={[
+                                        { label: '年假问题', value: '年假' },
+                                        { label: '加班工资', value: '加班' },
+                                        { label: '调休安排', value: '调休' },
+                                        { label: '产假哺乳假', value: '产假' },
+                                    ]}
+                                />
+                            </Form.Item>
+
+                            {/* 底部按钮 */}
+                            <Form.Item style={{ marginTop: 16 }}>
+                                <Space>
+                                    <Button type="primary" htmlType="submit">下一题</Button>
+                                    <Button >修改上一题</Button>
+                                </Space>
+                            </Form.Item>
+                        </Card>
+                    </Form>
+                </Splitter.Panel>
+            </CustomSplitter>
+        </Flex >
+    );
+};
+
+export default ToolDetailPage;

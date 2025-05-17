@@ -103,6 +103,18 @@ const SidebarLayout = () => {
     const [newDescription, setNewDescription] = useState('');
     const [userName] = useState(localStorage.getItem('username'));
     const activeId = location.state?.id;
+    const isChat = location.pathname.startsWith('/chat');
+    const selectedKey = location.pathname.startsWith('/tool') ? '/tool'
+        : location.pathname.startsWith('/helper') ? '/helper'
+            : '';
+    const handleMenuClick = (e) => {
+        // 根据 key 进行路由跳转
+        if (e.key === '/tool') {
+            navigate('/tool');  // 假设这是文书生成页面
+        } else if (e.key === '/helper') {
+            navigate('/helper');     // 这是你定义的 HelperPage 页面
+        }
+    };
 
 
     // 提取为单独函数
@@ -215,22 +227,23 @@ const SidebarLayout = () => {
                     overflowY: 'auto',
                     minHeight: 0,
                 }}>
-                    < Menu
+                    <Menu
                         style={{ width: 256, backgroundColor: 'transparent' }}
                         mode="inline"
+                        onClick={handleMenuClick}
+                        selectedKeys={isChat ? [] : [selectedKey]}
                         items={[
                             {
                                 key: 'grp',
                                 label: <span style={{ fontWeight: 'bold', color: 'black' }}>个性化</span>,
                                 type: 'group',
                                 children: [
-                                    { key: '1', label: '文书生成' },
-                                    { key: '2', label: '法律助手' },
+                                    { key: '/tool', label: '文书生成' },
+                                    { key: '/helper', label: '法律助手' },
                                 ],
                             },
                         ]}
                     />
-
                     <Button
                         type="link"
                         icon={<PlusOutlined />}
