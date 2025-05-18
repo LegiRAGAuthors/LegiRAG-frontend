@@ -112,7 +112,6 @@ const useStyle = createStyles(({ token, css }) => {
         // chat list 样式
         chat: css`
       width: 100%;
-      max-width: 960px;
       height:100%;
       margin: 0 auto;
       box-sizing: border-box;
@@ -120,6 +119,7 @@ const useStyle = createStyles(({ token, css }) => {
       flex-direction: column;
       padding: ${token.paddingLG}px;
       gap: 16px;
+      align-items: center;
     `,
         chatPrompt: css`
       .ant-prompts-label {
@@ -137,9 +137,12 @@ const useStyle = createStyles(({ token, css }) => {
         display: flex;
         flex-direction: column;
       flex: 1;
-      overflow: auto;
+      overflow-y: auto;
+      height:100%;
+      width:100%;
       padding-right: 0px;
     `,
+
         loadingMessage: css`
       background-image: linear-gradient(90deg, #ff6b23 0%, #af3cb8 31%, #53b6ff 89%);
       background-size: 100% 2px;
@@ -156,6 +159,7 @@ const useStyle = createStyles(({ token, css }) => {
     `,
         // sender 样式
         sender: css`
+    max-width:960px;
       box-shadow: ${token.boxShadow};
       color: ${token.colorText};
     `,
@@ -166,11 +170,35 @@ const useStyle = createStyles(({ token, css }) => {
         senderPrompt: css`
       color: ${token.colorText};
     `,
-        markdownWrapper: css`
+    markdownWrapper: css`
     font-size: 18px;
-    
     word-break: break-word;
     white-space: pre-wrap; /*  支持 \n 显示换行 */
+    width: 960px; 
+    `,
+    
+    markdownWrapperForBot: css`
+    display: flex;
+    justify-content: flex-start; /* 内部内容靠左 */
+    flex-direction: row;
+    width: 100%;
+    `,
+    markdownWrapperForUser: css`
+    width:100%;
+    display: flex;
+    justify-content: flex-end; /* 内部内容靠左 */
+    flex-direction: row;
+    `,
+    bubbleForUser:css`
+    max-width: 600px; /* 限制最长宽度 */
+    width: fit-content; /* ✅ 让气泡根据内容自动缩放宽度 */
+    background-color:#f0f0f0; /* 示例 */
+    padding: 12px 16px;
+    border-radius: 8px;
+    word-break: break-word; /* ✅ 避免长词撑爆宽度 */
+    `,
+    bubbleForBot:css`
+    width: 100%;
     `,
 
         /* 引用资料容器 */
@@ -187,13 +215,6 @@ const useStyle = createStyles(({ token, css }) => {
         bubbleContent: css`
     background-color: transparent !important;
     box-shadow: none !important;
-    `,
-        bubbleUser: css`
-    background-color: rgba(0, 0, 0, 0.05) !important;
-    border-radius: 18px !important;
-    padding: 6px,6px !important;
-    width:100% !important;
-    max-width: 600px !important; // ✅ 加个 max-width 避免撑满整个右边
     `,
 
     };
@@ -353,7 +374,7 @@ function ChatPage() {
 
 
 
-    const MOCK_MODE = false; // 控制是否启用 mock 流式输出
+    const MOCK_MODE = true; // 控制是否启用 mock 流式输出
     useEffect(() => {
         if (question && question.trim()) {
             // 自动发送跳转时传入的问题
@@ -492,43 +513,47 @@ function ChatPage() {
                         items={chatMessages.map((msg) => ({
                             content: (
                                 <div className={styles.markdownWrapper}>
-                                    <ReactMarkdown
+                                    <div className={msg.sender === 'user' ? styles.markdownWrapperForUser:styles.markdownWrapperForBot}>
+                                        <div className={msg.sender === 'user' ?styles.bubbleForUser:styles.bubbleForBot}>
+                                            <ReactMarkdown
                                         children={msg.text}
                                         remarkPlugins={[remarkGfm]}
                                         rehypePlugins={[rehypeHighlight]}
-                                    />
-                                    {/* 📚 引用资料 */}
-                                    {/* <ReactMarkdown
-                                        children={msg.reference}
-                                        remarkPlugins={[remarkGfm]}
-                                        rehypePlugins={[rehypeHighlight]}
-                                    /> */}
-                                    {msg.reference && (
+                                        />
+                                        
+
+                                        {msg.reference && (
                                         <div className={styles.referenceContainer}>
-                                            {/* <h3 className={styles.referenceTitle}>参考内容：</h3> */}
+                                            
                                             <ReactMarkdown
-                                                children={"\n\n---\n### 参考内容：\n"}
+                                                children={'\n\n---\n### 参考内容：\n'}
                                                 remarkPlugins={[remarkGfm]}
                                                 rehypePlugins={[rehypeHighlight]}
                                             />
+                                            
+                                            <div>
                                             <ReactMarkdown
                                                 children={msg.reference}
                                                 remarkPlugins={[remarkGfm]}
                                                 rehypePlugins={[rehypeHighlight]}
                                             />
+                                            </div>
                                         </div>
-                                    )}
+                                        )}
+                                        </div>
+                                    
+                                    </div>
                                 </div>
                             ),
                             type: msg.sender === 'user' ? 'user' : 'bot',
-                            placement: msg.sender === 'user' ? 'end' : 'start',
+                            placement: msg.sender === 'user' ? 'end' : 'center',
                             typing: msg.text === '🤖 正在输入中...'
                                 ? { step: 5, interval: 20, suffix: <>💗</> }
                                 : false,
                             classNames: {
                                 content:
                                     msg.sender === 'user'
-                                        ? ''
+                                        ? styles.bubbleContent
                                         : msg.text === '🤖 正在输入中...'
                                             ? styles.loadingMessage
                                             : styles.bubbleContent,
@@ -546,7 +571,11 @@ function ChatPage() {
                                     </>
                                 ) : undefined,
                         }))}
-                        style={{ height: '100%' }}
+                        style={{ width: '100%',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center', // 居中气泡容器
+                                padding: '24px 0'}}
                         roles={{
                             user: { placement: 'end' },
                             bot: {
@@ -664,4 +693,3 @@ function ChatPage() {
 }
 
 export default ChatPage;
-
