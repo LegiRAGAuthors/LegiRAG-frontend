@@ -1,14 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 
-import { Input, Button, Modal, Menu, theme } from 'antd';
+import { Input, Button, Modal, Menu, theme, Dropdown, Space, Avatar } from 'antd';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
+    AlignRightOutlined,
     CloudDownloadOutlined,
     DeleteOutlined,
     EditOutlined,
     PlusOutlined,
+    UserOutlined,
 } from '@ant-design/icons';
+
+import {
+
+    SettingOutlined,
+    LogoutOutlined,
+    AppstoreOutlined,
+    FileTextOutlined,
+    QuestionCircleOutlined,
+    ToolOutlined,
+    LinkOutlined,
+} from '@ant-design/icons';
+import './UserOption.css';
 import { Conversations } from '@ant-design/x';
 import { createStyles } from 'antd-style';
 import {
@@ -78,9 +92,10 @@ const useStyle = createStyles(({ token, css }) => ({
     border-top: 1px solid ${token.colorBorderSecondary};
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content:flex-end;
     font-size: 14px;
     color: #888;
+
   `,
     chatContent: css`
   flex: 1;
@@ -204,6 +219,42 @@ const SidebarLayout = () => {
             Modal.error({ title: '导出失败', content: e.message });
         }
     };
+    const handleUserMenuClick = ({ key }) => {
+        if (key === 'setting') {
+            navigate('/todos');
+        } else if (key === 'manage') {
+            navigate('/knowledge');
+        } else if (key === 'logout') {
+            navigate('/');
+        }
+    };
+    const items = [
+        {
+            key: 'setting', label: (
+                <Space>
+                    <FileTextOutlined />
+                    待办列表
+                </Space>
+            ),
+        },
+        {
+            key: 'manage', label: (
+                <Space>
+                    <UserOutlined />
+                    管理知识库
+                </Space>
+            )
+        },
+        {
+            key: 'logout', label: (
+                <Space>
+                    <LogoutOutlined />
+                    登出
+                </Space>
+            ), danger: true
+        },
+    ];
+
 
     return (
         <div className={styles.layout}>
@@ -319,11 +370,45 @@ const SidebarLayout = () => {
                 </div>
 
                 {/* 固定底部用户名 */}
-                <label className={styles.siderFooter}>{userName}</label>
+                <div className={styles.siderFooter}>
+                    <div
+                        style={{
+                            display: 'flex',
+                            justifyContent: 'flex-end',
+                            alignItems: 'center',
+                        }}
+                    >
+                        <Dropdown
+                            menu={{ items, onClick: handleUserMenuClick }}
+                            placement="rightTop"
+                            arrow
+                            getPopupContainer={(triggerNode) => triggerNode.parentNode}
+                            overlayClassName="custom-user-dropdown"
+                        >
+                            <div
+                                style={{
+                                    width: 240,
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                {/* 左侧图标 */}
+                                <Avatar style={{ backgroundColor: '#fde3cf', color: '#f56a00' }}>U</Avatar>
+
+                                {/* 右侧用户名 */}
+                                <span style={{ fontSize: 14 }}>用户名：{userName}</span>
+                            </div>
+                        </Dropdown>
+                    </div>
+                </div>
+
             </div>
             <div className={styles.chatContent}>   {/* 右侧内容区 */}
                 <Outlet />
             </div>
+
         </div >
     );
 };

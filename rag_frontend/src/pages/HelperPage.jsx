@@ -8,6 +8,12 @@ import {
     MessageOutlined,
     EllipsisOutlined,
     ShareAltOutlined,
+    SmileOutlined,
+    DownOutlined,
+    EditOutlined,
+    DeleteOutlined,
+    FilePdfFilled
+
 } from '@ant-design/icons';
 import {
     Sender,
@@ -24,6 +30,8 @@ import {
     deleteChat,
     streamMessage,
 } from '../api/api';
+
+
 
 
 const CONTAINER_HEIGHT = 480;
@@ -133,7 +141,7 @@ const useStyle = createStyles(({ token, css }) => {
     `,
         // sender 样式
         sender: css`
-      box-shadow: ${token.boxShadow};
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       color: ${token.colorText};
       maxWidth: 760;
       margin: '0 auto';
@@ -150,29 +158,6 @@ const useStyle = createStyles(({ token, css }) => {
     
     word-break: break-word;
     white-space: pre-wrap; /*  支持 \n 显示换行 */
-    `,
-
-        /* 引用资料容器 */
-        referenceContainer: css`
-    `,
-
-        /* 引用标题样式 */
-        referenceTitle: css`
-    margin-bottom: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #555;
-    `,
-        bubbleContent: css`
-    background-color: transparent !important;
-    box-shadow: none !important;
-    `,
-        bubbleUser: css`
-    background-color: rgba(0, 0, 0, 0.05) !important;
-    border-radius: 18px !important;
-    padding: 6px,6px !important;
-    width:100% !important;
-    max-width: 600px !important; // ✅ 加个 max-width 避免撑满整个右边
     `,
 
     };
@@ -289,138 +274,32 @@ function HelperPage() {
         getChatMessages();
     }, [id]);
 
-
-
-
-
-    const MOCK_MODE = false; // 控制是否启用 mock 流式输出
-    useEffect(() => {
-        if (question && question.trim()) {
-            // 自动发送跳转时传入的问题
-            autoSendMessage(question);
-        }
-    }, [question]);
-
-    const autoSendMessage = async (q) => {
-        if (!q.trim()) return;
-        const userMessage = { sender: 'user', text: q };
-        setChatMessages((prev) => [...prev, userMessage]);
-
-        const typingMsg = { sender: 'bot', text: '🤖 正在输入中...' };
-        setChatMessages((prev) => [...prev, typingMsg]);
-
+    //——————————————————————这里要改跳转目标和api——————————————
+    const handleSendMessage = async () => {
+        if (!userInput.trim()) return;
+        setLoading(true);
         try {
-            await streamMessage(id, q, (chunk) => {
-                setChatMessages((prev) => {
-                    const updated = [...prev];
-                    if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
-                        updated.pop();
-                    }
-                    if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
-                        updated.push({ sender: 'bot', text: '' });
-                    }
-                    updated[updated.length - 1].text += chunk;
-                    return [...updated];
-                });
+            const response = await newChat();
+            const chatId = response.data.id;
+            navigate(`/chat/${chatId}`, {
+                state: {
+                    id: chatId,
+                    question: userInput,
+                    description: response.data.description || '新建对话',
+                },
             });
         } catch (error) {
             Modal.error({
-                title: '自动发送失败',
-                content: error.response?.data?.message || error.message || '服务器错误',
+                title: '新建对话失败',
+                content: error.response?.data?.message || error.message || '网络错误',
             });
-            setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在输入中...'));
+        } finally {
+            setLoading(false);
         }
-
-        setUserInput(''); // 清空 input
-    };
-
-
-    const handleSendMessage = async () => {
-        if (!userInput?.trim()) return;
-
-        const userMessage = { sender: 'user', text: userInput };
-        setChatMessages((prev) => [...prev, userMessage]);
-
-        const typingMsg = { sender: 'bot', text: '🤖 正在输入中...' };
-        setChatMessages((prev) => [...prev, typingMsg]);
-
-        if (MOCK_MODE) {
-            // 模拟 markdown 回复内容
-            const botText = `青少年早恋本质上是青春期情感发展的自然现象，但需要在法律与教育的框架下正确引导。  
-从法律层面，早恋本身并不违法，但应注意以下几点：  
-1. **保护未成年人权益**：依据《中华人民共和国未成年人保护法》第十六条，任何组织和个人不得侵害未成年人的人身、财产、人格等合法权益。  
-2. **防范性侵风险**：对于未满14周岁的青少年，即使自愿发生性行为，法律仍视为强奸行为（参见《刑法》第236条及相关司法解释）。  
-3. **学校责任**：学校应通过心理疏导和健康教育，引导学生树立正确的情感观念，而非一味打压或忽视。  
-4. **家长沟通**：法律不禁止恋爱行为，但《家庭教育促进法》要求监护人积极引导子女行为，协助其树立责任意识和边界意识。  
-5. **社会态度**：法律倡导尊重、理解、适度干预的原则，而非简单粗暴地一刀切。  
-
-> 📌 综上，青少年早恋问题需要家庭、学校和社会共同协作，以法律为底线，以教育为手段，建立健康的青春期情感观。  
-`;
-
-            let i = 0;
-            let current = '';
-
-            const interval = setInterval(() => {
-                if (i < botText.length) {
-                    current += botText[i++];
-                    setChatMessages((prev) => {
-                        const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
-                            updated.pop();
-                        }
-                        if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
-                            updated.push({ sender: 'bot', text: '' });
-                        }
-                        updated[updated.length - 1].text = current;
-                        return [...updated];
-                    });
-                } else {
-                    clearInterval(interval);
-                    // 可选：补充 reference markdown 示例
-                    setChatMessages((prev) => {
-                        const updated = [...prev];
-                        const lastBotMsg = updated[updated.length - 1];
-                        if (lastBotMsg && lastBotMsg.sender === 'bot') {
-                            lastBotMsg.reference = `- 《中华人民共和国未成年人保护法》第十六条
-                                                    - 《中华人民共和国刑法》第236条
-                                                    - 《关于依法惩治性侵害未成年人犯罪的意见》
-                                                    - 《家庭教育促进法》第十条
-                                                    - 《教育法》第四十二条`;
-                        }
-                        return [...updated];
-                    });
-                }
-            }, 10);
-
-        } else {
-            try {
-                await streamMessage(id, userInput, (chunk) => {
-                    setChatMessages((prev) => {
-                        const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
-                            updated.pop();
-                        }
-                        if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
-                            updated.push({ sender: 'bot', text: '' });
-                        }
-                        updated[updated.length - 1].text += chunk;
-                        return [...updated];
-                    });
-                });
-            } catch (error) {
-                Modal.error({
-                    title: '发送失败',
-                    content: error.response?.data?.message || error.message || '服务器错误',
-                });
-                setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在输入中...'));
-            }
-        }
-
-        setUserInput('');
     };
 
     const HelperIntro = ({ icon, title, description }) => (
-        <div style={{ display: 'flex', alignItems: 'center', padding: '16px', maxWidth: 760, margin: '0 auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', paddingTop: '0px', maxWidth: 760, margin: '0 auto' }}>
             <img
                 src={icon}
                 alt="logo"
@@ -434,6 +313,19 @@ function HelperPage() {
             </div>
         </div>
     );
+    const items = [
+        {
+            key: 'rename',
+            label: '重命名',
+            icon: <EditOutlined />,
+        },
+        {
+            key: 'delete',
+            danger: true,
+            label: '删除',
+            icon: <DeleteOutlined />,
+        },
+    ];
     const { Title } = Typography;
     return (
 
@@ -501,7 +393,7 @@ function HelperPage() {
                 <Title level={4} style={{
                     textAlign: 'start', maxWidth: 760,
                     margin: '0 auto', fontSize: 14, // 或者你想要的更小字号
-                    marginTop: 10,
+                    marginTop: 14,
                     paddingLeft: 10,
                     color: '#555'
                 }}>此项目中的聊天</Title>
@@ -542,6 +434,13 @@ function HelperPage() {
                                         title={<a href="https://ant.design">{item.name}</a>}
                                         description={item.email}
                                     />
+                                    <Dropdown menu={{ items }}>
+                                        <a onClick={e => e.preventDefault()}>
+                                            <Space>
+                                                <EllipsisOutlined style={{ fontSize: 20, color: '#8c8c8c' }} />
+                                            </Space>
+                                        </a>
+                                    </Dropdown>
                                 </List.Item>
 
                             </div>

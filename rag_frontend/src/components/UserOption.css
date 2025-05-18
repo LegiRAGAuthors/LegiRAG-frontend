@@ -1,0 +1,8 @@
+/* 全局样式文件，或 CSS Module 中用 :global */
+.custom-user-dropdown .ant-dropdown-menu {
+    width: 220px;
+    /* 自定义菜单宽度 */
+    min-width: 220px;
+    /* 防止被内容撑开 */
+    max-width: 220px;
+}

@@ -162,7 +162,7 @@ const useStyle = createStyles(({ token, css }) => {
       background-position: bottom;
     `,
     placeholder: css`
-      padding-top: 32px;
+      padding-top: 0px;
       display: flex;
       flex-direction: column;
       align-items: center; /* 水平居中 */

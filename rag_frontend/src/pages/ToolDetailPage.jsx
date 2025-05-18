@@ -634,83 +634,83 @@ const ToolDetailPage = () => {
                     size={`${rightSize}%`}
                     collapsible
                     style={{ padding: 0, background: '#f7f9fc' }}
-
                 >
-
-                    <Form form={form} layout="vertical">
-                        {/* 顶部标题与进度 */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div>
-                                <Title level={5} style={{ margin: 0 }}>法律意见书</Title>
-                                <Progress percent={8} size="small" showInfo={false} />
+                    <div>
+                        <Form form={form} layout="vertical">
+                            {/* 顶部标题与进度 */}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 16 }}>
+                                <div>
+                                    <Title level={5} style={{ margin: 0 }}>法律意见书</Title>
+                                    <Progress percent={8} size="small" showInfo={false} />
+                                </div>
+                                <Button type="link" icon={<ReloadOutlined />}>重答</Button>
                             </div>
-                            <Button type="link" icon={<ReloadOutlined />}>重答</Button>
-                        </div>
 
-                        {/* 提示说明 */}
-                        <Paragraph type="secondary" style={{ marginTop: 8 }}>
-                            请按提示耐心填写您的情况，问题描述越准确，法律意见越全面精准。咨询过程中我们将严格保障您的隐私安全，涉及姓名、身份证号等个人信息时，您可以使用化名等代替。
-                        </Paragraph>
+                            {/* 提示说明 */}
+                            <Paragraph type="secondary" style={{ marginTop: 8, marginLeft: 20, marginRight: 20 }}>
+                                请按提示耐心填写您的情况，问题描述越准确，法律意见越全面精准。咨询过程中我们将严格保障您的隐私安全，涉及姓名、身份证号等个人信息时，您可以使用化名等代替。
+                            </Paragraph>
 
-                        {/* 问题 1 */}
-                        <Card style={{ marginTop: 16 }} bordered={false}>
-                            <Form.Item
-                                label="1 你是男性还是女性？"
-                                name="gender"
-                                rules={[{ required: true, message: '请选择性别' }]}
+                            {/* 问题 1 */}
+                            <Card style={{ marginTop: 16, marginLeft: 20, marginRight: 20 }} bordered={false}>
+                                <Form.Item
+                                    label="1 你是男性还是女性？"
+                                    name="gender"
+                                    rules={[{ required: true, message: '请选择性别' }]}
+                                >
+                                    <Radio.Group>
+                                        <Radio value="男">男生</Radio>
+                                        <Radio value="女">女生</Radio>
+                                    </Radio.Group>
+                                </Form.Item>
+                            </Card>
+
+                            {/* 问题 2 */}
+                            <Card style={{ marginTop: 16, marginLeft: 20, marginRight: 20 }} bordered={false}>
+                                <Form.Item
+                                    label="2 你的工作地点是？"
+                                    name="location"
+                                    rules={[{ required: true, message: '请输入工作地点' }]}
+                                >
+                                    <Input
+                                        addonAfter={<Button type="link" size="small">修改</Button>}
+                                        placeholder="请输入工作地点"
+                                    />
+                                </Form.Item>
+                            </Card>
+
+                            {/* 问题 3 */}
+                            <Card
+                                style={{ marginTop: 16, marginLeft: 20, marginRight: 20, borderColor: '#1677ff' }}
+                                bodyStyle={{ borderColor: '#1677ff' }}
                             >
-                                <Radio.Group>
-                                    <Radio value="男">男生</Radio>
-                                    <Radio value="女">女生</Radio>
-                                </Radio.Group>
-                            </Form.Item>
-                        </Card>
+                                <Form.Item
+                                    label="3 你想了解以下哪些假期问题？"
+                                    name="holidayIssues"
+                                    rules={[{ required: true, message: '请选择至少一项' }]}
+                                >
+                                    <Select
+                                        mode="multiple"
+                                        placeholder="请选择"
+                                        options={[
+                                            { label: '年假问题', value: '年假' },
+                                            { label: '加班工资', value: '加班' },
+                                            { label: '调休安排', value: '调休' },
+                                            { label: '产假哺乳假', value: '产假' },
+                                        ]}
+                                    />
+                                </Form.Item>
 
-                        {/* 问题 2 */}
-                        <Card style={{ marginTop: 16 }} bordered={false}>
-                            <Form.Item
-                                label="2 你的工作地点是？"
-                                name="location"
-                                rules={[{ required: true, message: '请输入工作地点' }]}
-                            >
-                                <Input
-                                    addonAfter={<Button type="link" size="small">修改</Button>}
-                                    placeholder="请输入工作地点"
-                                />
-                            </Form.Item>
-                        </Card>
-
-                        {/* 问题 3 */}
-                        <Card
-                            style={{ marginTop: 16, borderColor: '#1677ff' }}
-                            bodyStyle={{ borderColor: '#1677ff' }}
-                        >
-                            <Form.Item
-                                label="3 你想了解以下哪些假期问题？"
-                                name="holidayIssues"
-                                rules={[{ required: true, message: '请选择至少一项' }]}
-                            >
-                                <Select
-                                    mode="multiple"
-                                    placeholder="请选择"
-                                    options={[
-                                        { label: '年假问题', value: '年假' },
-                                        { label: '加班工资', value: '加班' },
-                                        { label: '调休安排', value: '调休' },
-                                        { label: '产假哺乳假', value: '产假' },
-                                    ]}
-                                />
-                            </Form.Item>
-
-                            {/* 底部按钮 */}
-                            <Form.Item style={{ marginTop: 16 }}>
-                                <Space>
-                                    <Button type="primary" htmlType="submit">下一题</Button>
-                                    <Button >修改上一题</Button>
-                                </Space>
-                            </Form.Item>
-                        </Card>
-                    </Form>
+                                {/* 底部按钮 */}
+                                <Form.Item style={{ marginTop: 16 }}>
+                                    <Space>
+                                        <Button type="primary" htmlType="submit">下一题</Button>
+                                        <Button >修改上一题</Button>
+                                    </Space>
+                                </Form.Item>
+                            </Card>
+                        </Form>
+                    </div>
                 </Splitter.Panel>
             </CustomSplitter>
         </Flex >
