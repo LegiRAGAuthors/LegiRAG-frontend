@@ -27,7 +27,8 @@
   min-height: 280px;
   background-color: #ffffff;
   max-width: 1200px;
-  margin: 0 auto;
+  margin: 0 ;
+  overflow-y: auto;
 }
 
 /* 瀑布流布局 */
@@ -69,9 +70,16 @@
 }
 
 /* DatePicker 宽度 */
-.date-picker-fixed {
+/* .date-picker-fixed {
   flex-shrink: 0;
   width: 120px;
+} */
+
+.date-picker-fixed {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end; /* 保证内容靠右 */
+  gap: 4px; /* 控制 DatePicker 和 删除图标之间的间距 */
 }
 
 .custom-date-picker .ant-picker {

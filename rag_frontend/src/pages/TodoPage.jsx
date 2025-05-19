@@ -1,95 +1,31 @@
 import React, { useState } from "react";
-import { Layout, Card, Checkbox, DatePicker } from "antd";
+import { Layout, Card, Checkbox, DatePicker, Button, Input, Popconfirm } from "antd";
 import {
   EditOutlined,
   DeleteOutlined,
   ScheduleOutlined,
+  PlusOutlined,
+  MinusCircleOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import "./TodoPage.css";
+import mockTodo from "../components/MockData"
 
-const mockTodo = [
-  {
-    reminderid: 1,
-    case: "我被公司违法解雇了，想要进行劳动仲裁。",
-    taskid: 1,
-    content: "保存解雇通知",
-    deadline: "2025-03-26T03:23:59",
-  },
-  {
-    reminderid: 1,
-    case: "我被公司违法解雇了，想要进行劳动仲裁。",
-    taskid: 2,
-    content: "收集工资流水 test sentence length test sentence length test sentence length",
-    deadline: "2025-03-28T03:23:59",
-  },
-  {
-    reminderid: 1,
-    case: "我被公司违法解雇了，想要进行劳动仲裁。",
-    taskid: 3,
-    content: "联系证人",
-    deadline: "2025-03-30T03:23:59",
-  },
-  {
-    reminderid: 2,
-    case: "法院一审判决后想要上诉？",
-    taskid: 1,
-    content: "联系律师",
-    deadline: "2025-04-01T03:23:59",
-  },
-  {
-    reminderid: 2,
-    case: "法院一审判决后想要上诉？",
-    taskid: 2,
-    content: "准备上诉材料",
-    deadline: "2025-04-03T03:23:59",
-  },
-  {
-    reminderid: 3,
-    case: "合同纠纷需要调解",
-    taskid: 1,
-    content: "整理合同文件",
-    deadline: "2025-04-05T03:23:59",
-  },
-  {
-    reminderid: 3,
-    case: "合同纠纷需要调解",
-    taskid: 2,
-    content: "联系对方协商",
-    deadline: "2025-04-07T03:23:59",
-  },
-  {
-    reminderid: 4,
-    case: "房屋租赁纠纷",
-    taskid: 1,
-    content: "收集租赁合同",
-    deadline: "2025-04-09T03:23:59",
-  },
-  {
-    reminderid: 4,
-    case: "房屋租赁纠纷",
-    taskid: 2,
-    content: "准备相关证据",
-    deadline: "2025-04-11T03:23:59",
-  },
-  {
-    reminderid: 5,
-    case: "交通事故赔偿",
-    taskid: 1,
-    content: "收集事故现场照片",
-    deadline: "2025-04-13T03:23:59",
-  },
-];
+
+
 
 const { Header, Content } = Layout;
 
-const groupByCase = (data) => {
+const groupByReminderId = (data) => {
   const grouped = {};
   data.forEach((item) => {
-    if (!grouped[item.case]) {
-      grouped[item.case] = [];
+    if (!grouped[item.reminderid]) {
+      grouped[item.reminderid] = {
+        case: item.case,
+        tasks: [],
+      };
     }
-    grouped[item.case].push(item);
+    grouped[item.reminderid].tasks.push(item);
   });
   return grouped;
 };
@@ -98,8 +34,9 @@ const TodoPage = () => {
   const [editingId, setEditingId] = useState(null);
   const [editValue, setEditValue] = useState("");
   const [tasks, setTasks] = useState(mockTodo);
+  const [editingCardId, setEditingCardId] = useState(null);
 
-  const groupedData = groupByCase(tasks);
+  const groupedData = groupByReminderId(tasks);
 
   const getUniqueId = (task) => `${task.reminderid}-${task.taskid}`;
 
@@ -122,6 +59,27 @@ const TodoPage = () => {
     ));
   };
 
+  const handleAddTask = (reminderid) => {
+    const existingTasks = tasks.filter(t => t.reminderid === Number(reminderid));
+    const maxTaskId = existingTasks.length > 0 ? Math.max(...existingTasks.map(t => t.taskid)) : 0;
+    const newTask = {
+      reminderid: Number(reminderid),
+      case: existingTasks[0]?.case || "新事项",
+      taskid: maxTaskId + 1,
+      content: "新任务",
+      deadline: dayjs().format(),
+    };
+    setTasks([...tasks, newTask]);
+  };
+
+  const handleDeleteTask = (reminderid, taskid) => {
+    setTasks(tasks.filter(t => !(t.reminderid === reminderid && t.taskid === taskid)));
+  };
+
+  const handleDeleteReminder = (reminderid) => {
+    setTasks(tasks.filter(t => t.reminderid !== reminderid));
+  };
+
   return (
     <Layout>
       <Header className="custom-header">
@@ -132,18 +90,30 @@ const TodoPage = () => {
       </Header>
       <Content className="custom-content">
         <div className="masonry">
-          {Object.entries(groupedData).map(([caseTitle, tasks]) => (
-            <div className="masonry-item" key={caseTitle}>
+          {Object.entries(groupedData).map(([reminderId, { case: caseTitle, tasks: reminderTasks }]) => (
+            <div className="masonry-item" key={reminderId}>
               <Card
                 title={caseTitle}
                 style={{ marginBottom: "16px" }}
                 actions={[
-                  <EditOutlined key="edit" />,
-                  <DeleteOutlined key="delete" />,
+                  <span key="edit" onClick={() =>
+                    setEditingCardId(editingCardId === reminderId ? null : reminderId)
+                  }>
+                    <EditOutlined /> 
+                  </span>,
+                  <Popconfirm
+                    title="确定要删除整个提醒吗？"
+                    onConfirm={() => handleDeleteReminder(Number(reminderId))}
+                    okText="确定"
+                    cancelText="取消"
+                    key="delete"
+                  >
+                    <DeleteOutlined /> 
+                  </Popconfirm>,
                 ]}
                 className="todo-card"
               >
-                {tasks.map((task) => {
+                {reminderTasks.map((task) => {
                   const taskUniqueId = getUniqueId(task);
                   return (
                     <div key={taskUniqueId} className="task-item">
@@ -153,14 +123,12 @@ const TodoPage = () => {
                           <div className="checkbox-content">
                             <Checkbox style={{ marginRight: 8 }} />
                             {editingId === taskUniqueId ? (
-                              <input
+                              <Input
                                 autoFocus
                                 value={editValue}
                                 onChange={(e) => setEditValue(e.target.value)}
                                 onBlur={() => saveEdit(task)}
-                                onKeyPress={(e) =>
-                                  e.key === "Enter" && saveEdit(task)
-                                }
+                                onPressEnter={() => saveEdit(task)}
                                 className="edit-input"
                               />
                             ) : (
@@ -175,7 +143,7 @@ const TodoPage = () => {
                           </div>
                         </div>
 
-                        {/* 右侧 DatePicker */}
+                        {/* 右侧：日期选择器 + 删除按钮（编辑模式） */}
                         <div className="date-picker-fixed">
                           <DatePicker
                             value={dayjs(task.deadline)}
@@ -187,11 +155,29 @@ const TodoPage = () => {
                             suffixIcon={null}
                             className="custom-date-picker"
                           />
+                          {editingCardId === reminderId && (
+                            <MinusCircleOutlined
+                              className="delete-task-icon"
+                              onClick={() => handleDeleteTask(task.reminderid, task.taskid)}
+                              style={{ color: "#ff4d4f", marginLeft: 8 }}
+                            />
+                          )}
                         </div>
                       </div>
                     </div>
                   );
                 })}
+                {editingCardId === reminderId && (
+                  <Button
+                    type="dashed"
+                    icon={<PlusOutlined />}
+                    onClick={() => handleAddTask(Number(reminderId))}
+                    style={{ marginTop: 12 }}
+                    block
+                  >
+                    添加任务
+                  </Button>
+                )}
               </Card>
             </div>
           ))}
