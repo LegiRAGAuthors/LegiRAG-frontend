@@ -8,6 +8,7 @@ import {
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 
+
 import undrawFile from '../assets/book.svg';
 import undrawCase from '../assets/undraw_steps.svg';
 import undrawLaw from '../assets/law_book.svg';
@@ -95,7 +96,7 @@ const KnowledgeChoosePage = () => {
               title="法律文书"
               description="本库提供民事、刑事、行政等法律文书的模板，帮助用户了解和掌握法律文书的撰写规范"
               illustration={undrawFile}
-              typeid="documents"
+              typeid="1"
               onClick={handleEnter}
             />
           </Col>
@@ -105,7 +106,7 @@ const KnowledgeChoosePage = () => {
               title="案例"
               description="本库收录了刑法、民法等领域的典型案例，提供案件事实、判决结果等信息，辅助用户理解法律适用"
               illustration={undrawCase}
-              typeid="cases"
+              typeid="2"
               onClick={handleEnter}
             />
           </Col>
@@ -115,7 +116,7 @@ const KnowledgeChoosePage = () => {
               title="法条"
               description="本库包含宪法、法律、司法解释等权威法条，支持用户进行法规检索和查阅"
               illustration={undrawLaw}
-              typeid="articles"
+              typeid="3"
               onClick={handleEnter}
             />
           </Col>
@@ -125,7 +126,7 @@ const KnowledgeChoosePage = () => {
               title="法考知识点"
               description="本库汇总了法考中的核心知识点，涵盖民法、刑法等科目，帮助考生高效备考"
               illustration={undrawExam}
-              typeid="exam-points"
+              typeid="4"
               onClick={handleEnter}
             />
           </Col>
