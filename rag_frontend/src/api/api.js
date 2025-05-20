@@ -114,3 +114,25 @@ export const streamMessage = async (id, question, onChunk) => {
 
     return fullText;
 };
+
+export const getAllTasks = async () => {
+    const token = getToken();
+    return api.get('/reminder/allTasks', {
+        headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+        },
+    });
+};
+
+export const updateTask = async (reminderid, taskid, deadline, content) => {
+    const token = getToken();
+    return api.patch(`/reminder/${reminderid}/${taskid}`, { deadline, content }, {
+        headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+        },
+    });
+};
+
+

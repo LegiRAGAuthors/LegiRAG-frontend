@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState,useEffect } from "react";
 import { Layout, Card, Checkbox, DatePicker, Button, Input, Popconfirm } from "antd";
 import {
   EditOutlined,
@@ -10,6 +10,9 @@ import {
 import dayjs from "dayjs";
 import "./TodoPage.css";
 import mockTodo from "../components/MockData"
+
+import { getAllTasks } from "../api/api"; 
+
 
 
 
@@ -33,8 +36,32 @@ const groupByReminderId = (data) => {
 const TodoPage = () => {
   const [editingId, setEditingId] = useState(null);
   const [editValue, setEditValue] = useState("");
-  const [tasks, setTasks] = useState(mockTodo);
+  const [tasks, setTasks] = useState([]);
   const [editingCardId, setEditingCardId] = useState(null);
+
+  useEffect(() => {
+   const fetchTasks = async () => {
+      try {
+        const res = await getAllTasks();
+        console.log("getAllTasks - result :", res);
+        
+        if (res?.code === 401) {
+          message.error('登录已过期，请重新登录');
+          navigate('/login');
+          return;
+        }
+
+        if (res?.code === 200) {
+          setTasks(res.data);
+        }
+      } catch (error) {
+        console.error("获取任务失败:", error);
+      }
+    };
+
+
+  fetchTasks();
+}, []);
 
   const groupedData = groupByReminderId(tasks);
 
@@ -146,7 +173,7 @@ const TodoPage = () => {
                         {/* 右侧：日期选择器 + 删除按钮（编辑模式） */}
                         <div className="date-picker-fixed">
                           <DatePicker
-                            value={dayjs(task.deadline)}
+                            value={dayjs(task.deadline).isValid() ? dayjs(task.deadline) : null}
                             onChange={(date) =>
                               handleDateChange(task.taskid, date)
                             }
