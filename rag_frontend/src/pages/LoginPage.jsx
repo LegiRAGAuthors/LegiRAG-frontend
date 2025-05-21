@@ -23,15 +23,15 @@ const LoginForm = ({ onSuccess }) => {
       formData.append('client_id', '');
       formData.append('client_secret', '');
 
-      // const response = await axios.post('http://localhost:8000/users/login', formData.toString(), {
-      //   headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-      // });
+      const response = await axios.post('http://localhost:8000/users/login', formData.toString(), {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+      });
 
-      localStorage.setItem('token', '123456');
-      localStorage.setItem('username','username');
-      onSuccess();
+      // localStorage.setItem('token', '123456');
+      // localStorage.setItem('username','username');
+      // onSuccess();
 
-  
+
 
       if (response.data.access_token) {
         localStorage.setItem('token', response.data.access_token);

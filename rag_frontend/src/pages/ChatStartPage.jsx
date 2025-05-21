@@ -305,25 +305,33 @@ function ChatStartPage() {
     };
 
     const getChatMessages = async () => {
+      if (!id) {
+        console.log('No ID provided, skipping API request.');
+        return;  // 如果没有 id，就不发送请求
+      }
+
       try {
         const response = await getChatDetails(id);
         const messages = response.data.map((item) => [
           { sender: 'user', text: item.question },
-          {
-            sender: 'bot',
-            text: item.answer,
-            reference: item.reference,
-          },
-
+          { sender: 'bot', text: item.answer, reference: item.reference },
         ]).flat();
         setChatMessages(messages);
-      } catch (error) { }
+      } catch (error) {
+        console.error('Error fetching chat details:', error);
+      }
     };
 
+    // 先清空聊天消息
     setChatMessages([]);
+
+    // 获取历史聊天记录
     getHistoryChats();
+
+    // 获取聊天消息
     getChatMessages();
-  }, [id]);
+  }, [id]); // 依赖 id 变化
+
 
 
 

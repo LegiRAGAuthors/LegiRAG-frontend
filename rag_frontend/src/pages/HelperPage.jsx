@@ -29,6 +29,11 @@ import {
     changeDiscription,
     deleteChat,
     streamMessage,
+    getReminderChats,
+    createReminderChat,
+    addQaToReminderChat,
+    deleteReminderChat
+
 } from '../api/api';
 
 
@@ -173,48 +178,15 @@ function HelperPage() {
     const [historyMessages, setHistoryMessages] = useState([]);
     const [newDescription, setNewDescription] = useState('');
     const [editingId, setEditingId] = useState(null);
+    const [editText, setEditText] = useState('');
     const [curConversation, setCurConversation] = useState(null);
     const [userName] = useState(localStorage.getItem('username'));
     const [loading, setLoading] = useState(false);
     const { token } = theme.useToken();
     const activeId = location.state?.id;
-    const [data, setData] = useState([]);
-    const [page, setPage] = useState(1);
-    const appendData = (showMessage = true) => {
-        const fakeDataUrl = `https://660d2bd96ddfa2943b33731c.mockapi.io/api/users/?page=${page}&limit=${PAGE_SIZE}`;
-        fetch(fakeDataUrl)
-            .then(res => res.json())
-            .then(body => {
-                const results = Array.isArray(body) ? body : [];
-                setData(data.concat(results));
-                setPage(page + 1);
-                showMessage && message.success(`${results.length} more items loaded!`);
-            });
-    };
-    useEffect(() => {
-        appendData(false);
-    }, []);
-    const onScroll = e => {
-        // Refer to: https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollHeight#problems_and_solutions
-        if (
-            Math.abs(e.currentTarget.scrollHeight - e.currentTarget.scrollTop - CONTAINER_HEIGHT) <= 1
-        ) {
-            appendData();
-        }
-    };
-
+    const [hoverId, setHoverId] = useState(null);
     const messagesEndRef = useRef(null);
-    // let scrollPending = false;
 
-    // const scrollToBottom = () => {
-    // if (!scrollPending) {
-    //     scrollPending = true;
-    //     requestAnimationFrame(() => {
-    //     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    //     scrollPending = false;
-    //     });
-    // }
-    // };
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     };
@@ -242,7 +214,7 @@ function HelperPage() {
     useEffect(() => {
         const getHistoryChats = async () => {
             try {
-                const response = await allHistory();
+                const response = await getReminderChats();
                 setHistoryMessages(response.data);
             } catch (error) {
                 const errorMsg = error.response?.data?.message || error.message;
@@ -254,34 +226,42 @@ function HelperPage() {
         };
 
         const getChatMessages = async () => {
+            if (!id) {
+                console.log('No ID provided, skipping API request.');
+                return;  // 如果没有 id，就不发送请求
+            }
+
             try {
-                const response = await getChatDetails(id);
+                const response = await getReminderQaPairs(id);
                 const messages = response.data.map((item) => [
                     { sender: 'user', text: item.question },
-                    {
-                        sender: 'bot',
-                        text: item.answer,
-                        reference: item.reference,
-                    },
-
+                    { sender: 'bot', text: item.answer, reference: item.reference },
                 ]).flat();
                 setChatMessages(messages);
-            } catch (error) { }
+            } catch (error) {
+                console.error('Error fetching chat details:', error);
+            }
         };
 
+        // 先清空聊天消息
         setChatMessages([]);
+
+        // 获取历史聊天记录
         getHistoryChats();
+
+        // 获取聊天消息
         getChatMessages();
-    }, [id]);
+    }, [id]); // 依赖 id 变化
+
 
     //——————————————————————这里要改跳转目标和api——————————————
     const handleSendMessage = async () => {
         if (!userInput.trim()) return;
         setLoading(true);
         try {
-            const response = await newChat();
+            const response = await createReminderChat();
             const chatId = response.data.id;
-            navigate(`/chat/${chatId}`, {
+            navigate(`/helper/${chatId}`, {
                 state: {
                     id: chatId,
                     question: userInput,
@@ -324,6 +304,57 @@ function HelperPage() {
             danger: true,
             label: '删除',
             icon: <DeleteOutlined />,
+        },
+    ];
+    // 开始编辑
+    const startEditing = (item) => {
+        setEditingId(item.id);
+        setEditText(item.description);
+    };
+
+    // 取消编辑
+    const cancelEditing = () => {
+        setEditingId(null);
+        setEditText('');
+    };
+
+    // 保存重命名
+    const saveRename = (id) => {
+        if (!editText.trim()) {
+            message.error('名称不能为空');
+            return;
+        }
+        setHistoryMessages(prev =>
+            prev.map(item => (item.id === id ? { ...item, description: editText } : item))
+        );
+        setEditingId(null);
+        setEditText('');
+        message.success('重命名成功');
+        // TODO: 这里调用后端接口同步修改，比如 updateReminderDescription(id, editText)
+    };
+    const handleDelete = async (msg) => {
+        try {
+            await deleteReminderChat(msg.id);
+            setHistoryMessages(historyMessages.filter((m) => m.id !== msg.id));
+        } catch (e) {
+            Modal.error({ title: '删除失败', content: e.message });
+        }
+    };
+
+    // 右键菜单items，动态绑定编辑事件
+    const getMenuItems = (item) => [
+        {
+            key: 'rename',
+            label: '重命名',
+            icon: <EditOutlined />,
+            onClick: () => startEditing(item),
+        },
+        {
+            key: 'delete',
+            danger: true,
+            label: '删除',
+            icon: <DeleteOutlined />,
+            onClick: () => handleDelete(item),
         },
     ];
     const { Title } = Typography;
@@ -403,11 +434,11 @@ function HelperPage() {
 
             <List>
                 <VirtualList
-                    data={data}
+                    data={historyMessages}
                     height={CONTAINER_HEIGHT}
                     itemHeight={47}
-                    itemKey="email"
-                    onScroll={onScroll}
+                    itemKey="id"
+                // onScroll={onScroll}
                 >
                     {item => (
                         <div>
@@ -416,7 +447,18 @@ function HelperPage() {
                                 maxWidth: 760,
                                 margin: '0 auto'
                             }}>
-                                <List.Item key={item.email}>
+                                <List.Item key={item.id}
+                                    style={{
+                                        cursor: 'pointer',
+                                        borderRadius: 8,                  // 圆角
+                                        boxShadow: hoverId === item.id
+                                            ? '0 2px 8px rgba(0, 0, 0, 0.15)' // 灰色阴影
+                                            : 'none',
+
+                                    }}
+                                    onMouseEnter={() => setHoverId(item.id)}
+                                    onMouseLeave={() => setHoverId(null)}
+                                >
                                     <List.Item.Meta
                                         avatar={
                                             <div style={{
@@ -431,13 +473,42 @@ function HelperPage() {
                                                 <MessageOutlined style={{ fontSize: 20 }} />
                                             </div>
                                         }
-                                        title={<a href="https://ant.design">{item.name}</a>}
-                                        description={item.email}
+                                        title={
+                                            editingId === item.id ? (
+                                                <Input
+                                                    value={editText}
+                                                    onChange={e => setEditText(e.target.value)}
+                                                    onPressEnter={() => saveRename(item.id)}
+                                                    onBlur={() => saveRename(item.id)}
+                                                    autoFocus
+                                                    onKeyDown={e => {
+                                                        if (e.key === 'Escape') cancelEditing();
+                                                    }}
+                                                    style={{ maxWidth: 300 }}
+                                                />
+                                            ) : (
+                                                <span
+                                                    style={{
+                                                        color: hoverId === item.id ? 'rgb(132, 112, 243)' : undefined,
+                                                        cursor: 'pointer',
+                                                        userSelect: 'none',
+                                                    }}
+                                                    onClick={() => navigate(`/helper/${item.id}`, { state: { id: item.id, description: item.description } })}
+                                                    onMouseEnter={() => setHoverId(item.id)}
+                                                    onMouseLeave={() => setHoverId(null)}
+                                                >
+                                                    {item.description}
+                                                </span>
+                                            )
+                                        }
+                                        description={item.createtime ? item.createtime : "mode time"}
                                     />
-                                    <Dropdown menu={{ items }}>
+                                    <Dropdown menu={{ items: getMenuItems(item) }} trigger={['click']}>
                                         <a onClick={e => e.preventDefault()}>
                                             <Space>
-                                                <EllipsisOutlined style={{ fontSize: 20, color: '#8c8c8c' }} />
+                                                <EllipsisOutlined
+                                                    style={{ fontSize: 20, color: '#8c8c8c' }}
+                                                />
                                             </Space>
                                         </a>
                                     </Dropdown>
