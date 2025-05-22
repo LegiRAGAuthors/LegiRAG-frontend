@@ -368,7 +368,7 @@ function HelperDetailPage() {
         getChatMessages();
     }, [id]); // 依赖 id 变化
 
-    const MOCK_MODE = true; // 控制是否启用 mock 流式输出
+    const MOCK_MODE = false; // 控制是否启用 mock 流式输出
     useEffect(() => {
         if (question && question.trim()) {
             // 自动发送跳转时传入的问题

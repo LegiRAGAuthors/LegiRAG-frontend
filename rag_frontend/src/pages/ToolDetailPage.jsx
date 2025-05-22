@@ -12,8 +12,8 @@ var __rest =
         return t;
     };
 
-
-
+import { useParams } from 'react-router-dom';
+import axios from 'axios';
 import { Input, Button, message, Modal, Dropdown, Menu, Avatar, Flex, List, Space, Spin, Divider, Switch, theme, Typography, Splitter, Card, Radio, Form, Progress, Select } from 'antd';
 import VirtualList from 'rc-virtual-list';
 import React, { useState, useEffect, useRef } from 'react';
@@ -52,7 +52,10 @@ import {
     changeDiscription,
     deleteChat,
     streamMessage,
+    createReport,
+    createReportFromChat
 } from '../api/api';
+
 const useStyle = createStyles(({ token, css }) => {
     return {
         layout: css`
@@ -225,32 +228,16 @@ const CustomSplitter = ({ style, ...restProps }) => {
     );
 };
 
-// 假问卷数据
-const questions = [
-    {
-        id: 1,
-        question: '你是男性还是女性？',
-        options: ['男性', '女性'],
-    },
-    {
-        id: 2,
-        question: '你的婚姻状况是？',
-        options: ['未婚', '已婚', '离异'],
-    },
-    {
-        id: 3,
-        question: '你在职吗？',
-        options: ['是', '否'],
-    },
-];
+
+
 
 const ToolDetailPage = () => {
+    const { typeid } = useParams(); // 路由里定义 /tool/:typeid 或类似
     const location = useLocation();
     const { styles } = useStyle();
-    const [currentIndex, setCurrentIndex] = useState(0);
     const [form] = Form.useForm();
 
-    const currentQuestion = questions[currentIndex];
+    //const currentQuestion = questions[currentIndex];
 
     const { question, id, description } = location.state || {};
     const navigate = useNavigate();
@@ -258,14 +245,99 @@ const ToolDetailPage = () => {
     const [userInput, setUserInput] = useState(question || '');
     const [chatMessages, setChatMessages] = useState([]);
     const [historyMessages, setHistoryMessages] = useState([]);
-    const [newDescription, setNewDescription] = useState('');
-    const [editingId, setEditingId] = useState(null);
-    const [curConversation, setCurConversation] = useState(null);
     const [userName] = useState(localStorage.getItem('username'));
     const [loading, setLoading] = useState(false);
     const { token } = theme.useToken();
     const [rightSize, setRightSize] = useState(0); // 初始右侧为 0%
     const [isAnimating, setIsAnimating] = useState(true); // 动画进行中
+    //const [questions, setQuestions] = useState([]); // 假设你有问题列表
+    const [questions, setQuestions] = useState([]);
+
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [reportContent, setReportContent] = useState(null); // 初始为 null
+    const [isGeneratingReport, setIsGeneratingReport] = useState(false);
+    const downloadReport = (content) => {
+        const blob = new Blob([content], { type: 'text/markdown;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', '法律意见书报告.md');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    };
+
+    const handleNext = () => {
+        form.validateFields().then(() => {
+            if (currentIndex < questions.length - 1) {
+                setCurrentIndex(currentIndex + 1);
+                // form.resetFields();
+            } else {
+                // 最后一题提交
+                console.log('问卷完成！');
+            }
+        });
+    };
+
+    const handleBack = () => {
+        setCurrentIndex((prev) => Math.max(prev - 1, 0));
+    };
+
+    const handleSubmit = async (values) => {
+        if (currentIndex < questions.length - 1) {
+            setCurrentIndex((prev) => prev + 1);
+        } else {
+            try {
+                // 构建符合接口的 items 数组
+                const items = questions.map((q) => ({
+                    question: q.question,
+                    answer: values.answers?.[q.questionrid] || '',
+                }));
+
+                console.log('提交内容:', items);
+                // 开始显示“报告生成中”状态
+                setIsGeneratingReport(true);
+                const res = await createReportFromChat(typeid, items);
+
+                if (res.data?.data?.content) {
+                    setReportContent(res.data.data.content); // 显示内容
+                    setIsGeneratingReport(false); // 回退状态
+                } else {
+                    message.error('报告生成失败，请稍后再试');
+                    setIsGeneratingReport(false); // 回退状态
+                }
+            } catch (err) {
+                console.error('提交失败:', err);
+            }
+        }
+    };
+
+
+
+
+    const handleRestart = () => {
+        form.resetFields();
+        setCurrentIndex(0);
+    };
+
+    useEffect(() => {
+        const fetchQuestions = async () => {
+            try {
+                const res = await createReport(typeid, null);
+                console.log(res.data.data)
+                setQuestions(res.data.data || []);
+            } catch (err) {
+                console.error('问卷加载失败', err);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchQuestions();
+    }, [typeid]);
+
+
     useEffect(() => {
         let progress = 0;
         const target = 50; // 最终目标右侧为 50%
@@ -290,17 +362,7 @@ const ToolDetailPage = () => {
     };
 
     const messagesEndRef = useRef(null);
-    // let scrollPending = false;
 
-    // const scrollToBottom = () => {
-    // if (!scrollPending) {
-    //     scrollPending = true;
-    //     requestAnimationFrame(() => {
-    //     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    //     scrollPending = false;
-    //     });
-    // }
-    // };
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     };
@@ -488,17 +550,7 @@ const ToolDetailPage = () => {
     };
 
 
-    const handleNext = () => {
-        form.validateFields().then(() => {
-            if (currentIndex < questions.length - 1) {
-                setCurrentIndex(currentIndex + 1);
-                form.resetFields();
-            } else {
-                // 最后一题提交
-                console.log('问卷完成！');
-            }
-        });
-    };
+
 
     return (
         <Flex vertical gap="middle" style={{ height: '100vh', padding: 0 }}>
@@ -635,83 +687,112 @@ const ToolDetailPage = () => {
                     collapsible
                     style={{ padding: 0, background: '#f7f9fc' }}
                 >
-                    <div>
-                        <Form form={form} layout="vertical">
-                            {/* 顶部标题与进度 */}
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 16 }}>
-                                <div>
-                                    <Title level={5} style={{ margin: 0 }}>法律意见书</Title>
-                                    <Progress percent={8} size="small" showInfo={false} />
-                                </div>
-                                <Button type="link" icon={<ReloadOutlined />}>重答</Button>
+                    <div style={{ padding: 24, overflowY: 'auto', height: '100%' }}>
+                        {isGeneratingReport ? (
+                            // ✅ 渲染“生成中动画”
+                            <div style={{ textAlign: 'center', marginTop: 100 }}>
+                                <Spin size="large" />
+                                <Title level={5} style={{ marginTop: 24 }}>正在生成法律意见书报告，请稍候...</Title>
                             </div>
+                        ) : reportContent ? (
+                            // ✅ 渲染 Markdown 报告内容
+                            <>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <Title level={5}>法律意见书报告</Title>
+                                    <Button type="primary" onClick={() => downloadReport(reportContent)}>
+                                        保存报告
+                                    </Button>
+                                </div>
 
-                            {/* 提示说明 */}
-                            <Paragraph type="secondary" style={{ marginTop: 8, marginLeft: 20, marginRight: 20 }}>
-                                请按提示耐心填写您的情况，问题描述越准确，法律意见越全面精准。咨询过程中我们将严格保障您的隐私安全，涉及姓名、身份证号等个人信息时，您可以使用化名等代替。
-                            </Paragraph>
+                                <ReactMarkdown
+                                    children={reportContent}
+                                    remarkPlugins={[remarkGfm]}
+                                    rehypePlugins={[rehypeHighlight]}
+                                />
+                            </>
+                        ) : (
+                            // ✅ 初始问卷渲染区域（不变）
+                            <Form form={form} layout="vertical" onFinish={handleSubmit}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                                    <div>
+                                        <Title level={5}>法律意见书</Title>
+                                        <Progress
+                                            percent={(currentIndex + 1) / questions.length * 100}
+                                            size="small"
+                                            showInfo={false}
+                                        />
+                                    </div>
+                                    <Button type="link" icon={<ReloadOutlined />} onClick={handleRestart}>
+                                        重答
+                                    </Button>
+                                </div>
 
-                            {/* 问题 1 */}
-                            <Card style={{ marginTop: 16, marginLeft: 20, marginRight: 20 }} bordered={false}>
-                                <Form.Item
-                                    label="1 你是男性还是女性？"
-                                    name="gender"
-                                    rules={[{ required: true, message: '请选择性别' }]}
-                                >
-                                    <Radio.Group>
-                                        <Radio value="男">男生</Radio>
-                                        <Radio value="女">女生</Radio>
-                                    </Radio.Group>
-                                </Form.Item>
-                            </Card>
+                                <Paragraph type="secondary">
+                                    请按提示耐心填写您的情况，问题描述越准确，法律意见越全面精准...
+                                </Paragraph>
 
-                            {/* 问题 2 */}
-                            <Card style={{ marginTop: 16, marginLeft: 20, marginRight: 20 }} bordered={false}>
-                                <Form.Item
-                                    label="2 你的工作地点是？"
-                                    name="location"
-                                    rules={[{ required: true, message: '请输入工作地点' }]}
-                                >
-                                    <Input
-                                        addonAfter={<Button type="link" size="small">修改</Button>}
-                                        placeholder="请输入工作地点"
-                                    />
-                                </Form.Item>
-                            </Card>
+                                {loading ? (
+                                    <Spin style={{ margin: 32 }} />
+                                ) : (
+                                    questions.map((q, idx) => {
+                                        if (idx > currentIndex) return null;
+                                        const isCurrent = idx === currentIndex;
+                                        return (
+                                            <Card
+                                                key={q.questionrid}
+                                                style={{
+                                                    margin: '16px 0',
+                                                    border: isCurrent ? '1px solid #1677ff' : '1px solid #f0f0f0',
+                                                    boxShadow: isCurrent ? '0 0 4px rgba(22, 119, 255, 0.4)' : undefined,
+                                                }}
+                                            >
+                                                <Form.Item
+                                                    label={`${idx + 1}. ${q.question || '未命名问题'}`}
+                                                    name={['answers', q.questionrid]}
+                                                    rules={[{ required: true, message: '请选择答案' }]}
+                                                >
+                                                    <Radio.Group>
+                                                        {q.options.map((opt, i) => (
+                                                            <Radio key={i} value={opt.content}>
+                                                                {opt.content}
+                                                            </Radio>
+                                                        ))}
+                                                    </Radio.Group>
+                                                </Form.Item>
 
-                            {/* 问题 3 */}
-                            <Card
-                                style={{ marginTop: 16, marginLeft: 20, marginRight: 20, borderColor: '#1677ff' }}
-                                bodyStyle={{ borderColor: '#1677ff' }}
-                            >
-                                <Form.Item
-                                    label="3 你想了解以下哪些假期问题？"
-                                    name="holidayIssues"
-                                    rules={[{ required: true, message: '请选择至少一项' }]}
-                                >
-                                    <Select
-                                        mode="multiple"
-                                        placeholder="请选择"
-                                        options={[
-                                            { label: '年假问题', value: '年假' },
-                                            { label: '加班工资', value: '加班' },
-                                            { label: '调休安排', value: '调休' },
-                                            { label: '产假哺乳假', value: '产假' },
-                                        ]}
-                                    />
-                                </Form.Item>
-
-                                {/* 底部按钮 */}
-                                <Form.Item style={{ marginTop: 16 }}>
-                                    <Space>
-                                        <Button type="primary" htmlType="submit">下一题</Button>
-                                        <Button >修改上一题</Button>
-                                    </Space>
-                                </Form.Item>
-                            </Card>
-                        </Form>
+                                                {isCurrent && (
+                                                    <Form.Item>
+                                                        <Space>
+                                                            <Button
+                                                                type="primary"
+                                                                onClick={() => {
+                                                                    if (currentIndex === questions.length - 1) {
+                                                                        form.submit();
+                                                                    } else {
+                                                                        form.validateFields().then(handleNext);
+                                                                    }
+                                                                }}
+                                                            >
+                                                                {currentIndex === questions.length - 1 ? '提交' : '下一题'}
+                                                            </Button>
+                                                            <Button onClick={handleBack} disabled={currentIndex === 0}>
+                                                                修改上一题
+                                                            </Button>
+                                                        </Space>
+                                                    </Form.Item>
+                                                )}
+                                            </Card>
+                                        );
+                                    })
+                                )}
+                            </Form>
+                        )}
                     </div>
                 </Splitter.Panel>
+
+
+
+
             </CustomSplitter>
         </Flex >
     );

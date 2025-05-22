@@ -179,7 +179,6 @@ function HelperPage() {
     const [newDescription, setNewDescription] = useState('');
     const [editingId, setEditingId] = useState(null);
     const [editText, setEditText] = useState('');
-    const [curConversation, setCurConversation] = useState(null);
     const [userName] = useState(localStorage.getItem('username'));
     const [loading, setLoading] = useState(false);
     const { token } = theme.useToken();
@@ -293,19 +292,7 @@ function HelperPage() {
             </div>
         </div>
     );
-    const items = [
-        {
-            key: 'rename',
-            label: '重命名',
-            icon: <EditOutlined />,
-        },
-        {
-            key: 'delete',
-            danger: true,
-            label: '删除',
-            icon: <DeleteOutlined />,
-        },
-    ];
+
     // 开始编辑
     const startEditing = (item) => {
         setEditingId(item.id);
@@ -454,6 +441,7 @@ function HelperPage() {
                                         boxShadow: hoverId === item.id
                                             ? '0 2px 8px rgba(0, 0, 0, 0.15)' // 灰色阴影
                                             : 'none',
+                                        paddingLeft: 8
 
                                     }}
                                     onMouseEnter={() => setHoverId(item.id)}
@@ -503,11 +491,11 @@ function HelperPage() {
                                         }
                                         description={item.createtime ? item.createtime : "mode time"}
                                     />
-                                    <Dropdown menu={{ items: getMenuItems(item) }} trigger={['click']}>
+                                    <Dropdown menu={{ items: getMenuItems(item) }} trigger={['click']} >
                                         <a onClick={e => e.preventDefault()}>
                                             <Space>
                                                 <EllipsisOutlined
-                                                    style={{ fontSize: 20, color: '#8c8c8c' }}
+                                                    style={{ fontSize: 20, color: '#8c8c8c', paddingRight: 8 }}
                                                 />
                                             </Space>
                                         </a>

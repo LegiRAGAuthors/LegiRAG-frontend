@@ -170,26 +170,26 @@ const useStyle = createStyles(({ token, css }) => {
         senderPrompt: css`
       color: ${token.colorText};
     `,
-    markdownWrapper: css`
+        markdownWrapper: css`
     font-size: 18px;
     word-break: break-word;
     white-space: pre-wrap; /*  支持 \n 显示换行 */
     width: 960px; 
     `,
-    
-    markdownWrapperForBot: css`
+
+        markdownWrapperForBot: css`
     display: flex;
     justify-content: flex-start; /* 内部内容靠左 */
     flex-direction: row;
     width: 100%;
     `,
-    markdownWrapperForUser: css`
+        markdownWrapperForUser: css`
     width:100%;
     display: flex;
     justify-content: flex-end; /* 内部内容靠左 */
     flex-direction: row;
     `,
-    bubbleForUser:css`
+        bubbleForUser: css`
     max-width: 600px; /* 限制最长宽度 */
     width: fit-content; /* ✅ 让气泡根据内容自动缩放宽度 */
     background-color:#f0f0f0; /* 示例 */
@@ -197,7 +197,7 @@ const useStyle = createStyles(({ token, css }) => {
     border-radius: 8px;
     word-break: break-word; /* ✅ 避免长词撑爆宽度 */
     `,
-    bubbleForBot:css`
+        bubbleForBot: css`
     width: 100%;
     `,
 
@@ -374,7 +374,7 @@ function ChatPage() {
 
 
 
-    const MOCK_MODE = true; // 控制是否启用 mock 流式输出
+    const MOCK_MODE = false; // 控制是否启用 mock 流式输出
     useEffect(() => {
         if (question && question.trim()) {
             // 自动发送跳转时传入的问题
@@ -513,35 +513,35 @@ function ChatPage() {
                         items={chatMessages.map((msg) => ({
                             content: (
                                 <div className={styles.markdownWrapper}>
-                                    <div className={msg.sender === 'user' ? styles.markdownWrapperForUser:styles.markdownWrapperForBot}>
-                                        <div className={msg.sender === 'user' ?styles.bubbleForUser:styles.bubbleForBot}>
+                                    <div className={msg.sender === 'user' ? styles.markdownWrapperForUser : styles.markdownWrapperForBot}>
+                                        <div className={msg.sender === 'user' ? styles.bubbleForUser : styles.bubbleForBot}>
                                             <ReactMarkdown
-                                        children={msg.text}
-                                        remarkPlugins={[remarkGfm]}
-                                        rehypePlugins={[rehypeHighlight]}
-                                        />
-                                        
+                                                children={msg.text}
+                                                remarkPlugins={[remarkGfm]}
+                                                rehypePlugins={[rehypeHighlight]}
+                                            />
 
-                                        {msg.reference && (
-                                        <div className={styles.referenceContainer}>
-                                            
-                                            <ReactMarkdown
-                                                children={'\n\n---\n### 参考内容：\n'}
-                                                remarkPlugins={[remarkGfm]}
-                                                rehypePlugins={[rehypeHighlight]}
-                                            />
-                                            
-                                            <div>
-                                            <ReactMarkdown
-                                                children={msg.reference}
-                                                remarkPlugins={[remarkGfm]}
-                                                rehypePlugins={[rehypeHighlight]}
-                                            />
-                                            </div>
+
+                                            {msg.reference && (
+                                                <div className={styles.referenceContainer}>
+
+                                                    <ReactMarkdown
+                                                        children={'\n\n---\n### 参考内容：\n'}
+                                                        remarkPlugins={[remarkGfm]}
+                                                        rehypePlugins={[rehypeHighlight]}
+                                                    />
+
+                                                    <div>
+                                                        <ReactMarkdown
+                                                            children={msg.reference}
+                                                            remarkPlugins={[remarkGfm]}
+                                                            rehypePlugins={[rehypeHighlight]}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
-                                        )}
-                                        </div>
-                                    
+
                                     </div>
                                 </div>
                             ),
@@ -571,11 +571,13 @@ function ChatPage() {
                                     </>
                                 ) : undefined,
                         }))}
-                        style={{ width: '100%',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center', // 居中气泡容器
-                                padding: '24px 0'}}
+                        style={{
+                            width: '100%',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center', // 居中气泡容器
+                            padding: '24px 0'
+                        }}
                         roles={{
                             user: { placement: 'end' },
                             bot: {

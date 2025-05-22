@@ -160,6 +160,7 @@ export const getReportTypes = async () => {
 export const downloadReport = async (reportid) => {
     const token = getToken();
     return api.get(`/suggestReport/downloadReport/${reportid}`, {
+        responseType: 'blob',
         headers: {
             Authorization: `Bearer ${token}`,
         },
@@ -175,14 +176,20 @@ export const createReport = async (typeid, chatid) => {
     });
 };
 
-export const createReportFromChat = async (chatid) => {
+export const createReportFromChat = async (chatid, items) => {
     const token = getToken();
-    return api.post(`/suggestReport/${chatid}/reportCreate`, null, {
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+    return api.post(
+        `/suggestReport/${chatid}/reportCreate`,
+        { items },
+        {
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json',
+            },
+        }
+    );
 };
+
 
 // Knowledge 相关 API
 export const getAllKnowledgeReports = async () => {

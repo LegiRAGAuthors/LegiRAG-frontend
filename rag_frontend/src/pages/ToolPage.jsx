@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Input, Button, message, Modal, Dropdown, Menu, Avatar, Flex, List, Space, Spin, Divider, Switch, theme, Typography, Select } from 'antd';
 import { useLocation, useNavigate } from 'react-router-dom';
 import './CustomSelect.css';
+import axios from 'axios';
 import undrawFile from '../assets/undraw_file.svg';
 import {
     AppstoreAddOutlined,
@@ -30,21 +31,12 @@ import {
     FileTextOutlined,
     FilePdfOutlined
 } from '@ant-design/icons';
+
 import VirtualList from 'rc-virtual-list';
 
 
 
 import { createStyles } from 'antd-style';
-import {
-    Attachments,
-    Bubble,
-    Conversations,
-    Prompts,
-    Sender,
-    Welcome,
-    useXAgent,
-    useXChat,
-} from '@ant-design/x';
 import {
     newChat,
     allHistory,
@@ -52,8 +44,11 @@ import {
     changeDiscription,
     deleteChat,
     streamMessage,
+    getReportTypes,
+    getAllReports,
+    downloadReport
 } from '../api/api';
-const CONTAINER_HEIGHT = 480;
+const CONTAINER_HEIGHT = 500;
 const PAGE_SIZE = 20;
 
 
@@ -100,43 +95,107 @@ const useStyle = createStyles(({ token, css }) => {
     `,
     };
 });
+
 function ToolPage() {
 
     const { styles } = useStyle();
     const location = useLocation();
+    const { question, id, description } = location.state || {};
     const navigate = useNavigate();
     const [userName] = useState(localStorage.getItem('username'));
     const { token } = theme.useToken();
-
+    const [historyMessages, setHistoryMessages] = useState([]);
+    const [newDescription, setNewDescription] = useState('');
+    const [editingId, setEditingId] = useState(null);
     const [typeId, setTypeId] = useState(null);
-    const [data, setData] = useState([]);
-    const [page, setPage] = useState(1);
-    const appendData = (showMessage = true) => {
-        const fakeDataUrl = `https://660d2bd96ddfa2943b33731c.mockapi.io/api/users/?page=${page}&limit=${PAGE_SIZE}`;
-        fetch(fakeDataUrl)
-            .then(res => res.json())
-            .then(body => {
-                const results = Array.isArray(body) ? body : [];
-                setData(data.concat(results));
-                setPage(page + 1);
-                showMessage && message.success(`${results.length} more items loaded!`);
-            });
-    };
-    useEffect(() => {
-        appendData(false);
-    }, []);
-    const onScroll = e => {
-        // Refer to: https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollHeight#problems_and_solutions
-        if (
-            Math.abs(e.currentTarget.scrollHeight - e.currentTarget.scrollTop - CONTAINER_HEIGHT) <= 1
-        ) {
-            appendData();
+    const [options, setOptions] = useState([]);
+    const [hoverId, setHoverId] = useState(null);
+    const downloadreport = async (reportid) => {
+        try {
+            const res = await downloadReport(reportid);
+            console.log('downloadReport 返回内容:', res.data);
+
+            // res.data 是 Base64 字符串，例如 "JVBERi0xLjQKJc..."
+            const blob = new Blob([res.data], { type: 'application/pdf' });
+            const url = window.URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `法律意见书报告-${reportid}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+
+            link.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('下载失败', error);
         }
     };
 
-    const messagesEndRef = useRef(null);
+
+    useEffect(() => {
+        async function fetchTypes() {
+            try {
+                const res = await getReportTypes();
+                console.log(res.data.data)
+                if (Array.isArray(res.data.data)) {
+                    const opts = res.data.data.map(item => ({
+                        value: item.typeid,
+                        label: item.description,
+                    }));
+                    setOptions(opts);
+                    if (opts.length > 0) setTypeId(opts[0].value);
+                }
+            } catch (error) {
+                message.error('获取意见书类型失败');
+            }
+        }
+        fetchTypes();
+    }, []);
+
+
+    useEffect(() => {
+        const getHistoryChats = async () => {
+            try {
+                const response = await getAllReports();
+                //console.log(response.data.data)
+                setHistoryMessages(response.data.data);
+            } catch (error) {
+                const errorMsg = error.response?.data?.message || error.message;
+                Modal.error({
+                    title: '历史加载失败',
+                    content: errorMsg || '服务器错误',
+                });
+            }
+        };
+
+        const getChatMessages = async () => {
+            if (!id) {
+                console.log('No ID provided, skipping API request.');
+                return;  // 如果没有 id，就不发送请求
+            }
+            try {
+                const response = await downloadReport(id);
+                const messages = response.data.map((item) => [
+                    { sender: 'user', text: item.question },
+                    { sender: 'bot', text: item.answer, reference: item.reference },
+                ]).flat();
+            } catch (error) {
+                console.error('Error fetching chat details:', error);
+            }
+        };
+
+        // 获取历史
+        getHistoryChats();
+        getChatMessages();
+    }, [id]); // 依赖 id 变化
+
 
     const handleClick = () => {
+        if (!typeId) {
+            message.warning('请选择报告类型');
+            return;
+        }
         navigate(`/tool/${typeId}`);
     };
 
@@ -170,21 +229,12 @@ function ToolPage() {
                     showSearch
                     placeholder="选择案件类型"
                     className="transparent-select"
-                    filterOption={(input, option) => {
-                        var _a;
-                        return (
-                            (_a = option === null || option === void 0 ? void 0 : option.label) !== null &&
-                                _a !== void 0
-                                ? _a
-                                : ''
-                        )
-                            .toLowerCase()
-                            .includes(input.toLowerCase());
-                    }}
-                    options={[
-                        { value: '1', label: 'Jack' },
-                        { value: '2', label: 'Lucy' },
-                    ]}
+                    filterOption={(input, option) =>
+                        (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                    }
+                    options={options}
+                    value={typeId}
+                    onChange={setTypeId}
                     style={{ marginTop: 10 }}
                 />
 
@@ -213,7 +263,6 @@ function ToolPage() {
 
         </div>
     );
-
 
     const { Title } = Typography;
     return (
@@ -244,20 +293,33 @@ function ToolPage() {
 
             <List>
                 <VirtualList
-                    data={data}
+                    data={historyMessages}
                     height={CONTAINER_HEIGHT}
                     itemHeight={47}
-                    itemKey="email"
-                    onScroll={onScroll}
+                    itemKey="id"
+                // onScroll={onScroll}
                 >
                     {item => (
                         <div>
                             <div></div>
                             <div style={{
                                 maxWidth: 860,
-                                margin: '0 auto'
+                                margin: '0 auto',
                             }}>
-                                <List.Item key={item.email}>
+                                <List.Item key={item.reportid}
+                                    style={{
+                                        cursor: 'pointer',
+                                        borderRadius: 8,                  // 圆角
+                                        boxShadow: hoverId === item.reportid
+                                            ? '0 2px 8px rgba(0, 0, 0, 0.15)' // 灰色阴影
+                                            : 'none',
+                                        paddingLeft: 8
+
+                                    }}
+                                    onMouseEnter={() => setHoverId(item.reportid)}
+                                    onMouseLeave={() => setHoverId(null)}
+                                    onClick={() => { downloadreport(item.reportid) }}
+                                >
                                     <List.Item.Meta
                                         avatar={
                                             <div style={{
@@ -272,8 +334,34 @@ function ToolPage() {
                                                 <FilePdfOutlined style={{ fontSize: 20 }} />
                                             </div>
                                         }
-                                        title={<a href="https://ant.design">{item.name}</a>}
-                                        description={item.email}
+                                        title={
+                                            editingId === item.reportid ? (
+                                                <Input
+                                                    value={editText}
+                                                    onChange={e => setEditText(e.target.value)}
+                                                    onPressEnter={() => saveRename(item.reportid)}
+                                                    onBlur={() => saveRename(item.reportid)}
+                                                    autoFocus
+                                                    onKeyDown={e => {
+                                                        if (e.key === 'Escape') cancelEditing();
+                                                    }}
+                                                    style={{ maxWidth: 300 }}
+                                                />
+                                            ) : (
+                                                <span
+                                                    style={{
+                                                        color: hoverId === item.reportid ? 'rgb(132, 112, 243)' : undefined,
+                                                        cursor: 'pointer',
+                                                        userSelect: 'none',
+                                                    }}
+                                                    onMouseEnter={() => setHoverId(item.reportid)}
+                                                    onMouseLeave={() => setHoverId(null)}
+                                                >
+                                                    {item.reportname}
+                                                </span>
+                                            )
+                                        }
+                                        description={item.createtime ? item.createtime : "mode time"}
                                     />
                                 </List.Item>
 
