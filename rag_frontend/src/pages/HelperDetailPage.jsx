@@ -5,6 +5,7 @@ import { Input, Button, message, Modal, Dropdown, Menu, Avatar, Flex, Space, Spi
 import { useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { useParams } from 'react-router-dom';
 import rehypeHighlight from 'rehype-highlight';
 import { ApiOutlined, LinkOutlined, SearchOutlined } from '@ant-design/icons';
 import {
@@ -29,6 +30,7 @@ import {
     ShareAltOutlined,
     SmileOutlined,
     StopOutlined,
+    CarryOutOutlined,
 } from '@ant-design/icons';
 import {
     Attachments,
@@ -49,6 +51,7 @@ import {
     addQaToReminderChat,
     streamReminderMessage,
     getReminderQaPairs,
+    createReminder,
 
 } from '../api/api';
 
@@ -298,9 +301,30 @@ function HelperDetailPage() {
     const [curConversation, setCurConversation] = useState(null);
     const [userName] = useState(localStorage.getItem('username'));
     const [loading, setLoading] = useState(false);
+    const [loadingTodo, setLoadingTodo] = useState(false);
     const { token } = theme.useToken();
+    const { chatid } = useParams();
 
     const messagesEndRef = useRef(null);
+
+    const handleGenerateSummary = async () => {
+        if (!chatid) {
+            message.error('聊天ID无效');
+            return;
+        }
+        setLoadingTodo(true);
+        try {
+            const res = await createReminder(chatid);
+            message.success('待办生成成功，可进入个人页面查看');
+            console.log('待办内容:', res.data);
+            // 你可以在页面中渲染 summary
+        } catch (error) {
+            console.error('待办生成失败', error);
+            message.error('待办生成失败，请重试');
+        } finally {
+            setLoadingTodo(false);
+        }
+    };
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -658,19 +682,14 @@ function HelperDetailPage() {
                         <Flex justify="space-between" align="center">
                             {/* 🌟 左侧按钮组 */}
                             <Flex gap="small" align="center">
-                                <Button style={iconStyle} type="text" icon={<LinkOutlined />} />
-                                <Divider type="vertical" />
-                                Deep Thinking
-                                <Switch size="small" />
-                                <Divider type="vertical" />
-                                <Button icon={<SearchOutlined />}>Global Search</Button>
+                                <div></div>
                             </Flex>
 
                             {/* 🌟 右侧操作按钮 */}
                             <Flex align="center">
-                                <Button type="text" style={iconStyle} icon={<ApiOutlined />} />
-                                <Divider type="vertical" />
-                                <SpeechButton style={iconStyle} />
+                                <Button type="text" style={iconStyle} icon={<CarryOutOutlined />} loading={loadingTodo}  // 这里绑定loading状态
+                                    disabled={loadingTodo}
+                                    onClick={handleGenerateSummary} />
                                 <Divider type="vertical" />
                                 {loading ? (
                                     <LoadingButton type="default" />

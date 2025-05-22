@@ -330,9 +330,9 @@ export const streamReminderMessage = async (id, question, onChunk) => {
     return fullText;
 };
 
-export const createReminder = async (data) => {
+export const createReminder = async (chatid, data) => {
     const token = getToken();
-    return api.post('/reminder/newreminder', data, {
+    return api.post(`/reminder/${chatid}/newreminder`, data, {
         headers: {
             Authorization: `Bearer ${token}`,
         },

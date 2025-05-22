@@ -12,7 +12,8 @@ import {
     DownOutlined,
     EditOutlined,
     DeleteOutlined,
-    FilePdfFilled
+    FilePdfFilled,
+    CarryOutOutlined,
 
 } from '@ant-design/icons';
 import {
@@ -383,19 +384,12 @@ function HelperPage() {
                             <Flex justify="space-between" align="center">
                                 {/* 🌟 左侧按钮组 */}
                                 <Flex gap="small" align="center">
-                                    <Button style={iconStyle} type="text" icon={<LinkOutlined />} />
-                                    <Divider type="vertical" />
-                                    Deep Thinking
-                                    <Switch size="small" />
-                                    <Divider type="vertical" />
-                                    <Button icon={<SearchOutlined />}>Global Search</Button>
+                                    <div></div>
                                 </Flex>
 
                                 {/* 🌟 右侧操作按钮 */}
                                 <Flex align="center">
-                                    <Button type="text" style={iconStyle} icon={<ApiOutlined />} />
-                                    <Divider type="vertical" />
-                                    <SpeechButton style={iconStyle} />
+                                    <Button type="text" style={iconStyle} icon={<CarryOutOutlined />} />
                                     <Divider type="vertical" />
                                     {loading ? (
                                         <LoadingButton type="default" />

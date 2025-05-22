@@ -27,9 +27,9 @@ function App() {
         {/* 所有聊天相关页面共用一个带侧边栏的布局 */}
         <Route element={<SidebarLayout />}>
           <Route path="/chat" element={<ChatStartPage />} />
-          <Route path="/chat/:id" element={<ChatPage />} />
+          <Route path="/chat/:chatid" element={<ChatPage />} />
           <Route path="/helper" element={<HelperPage />} />
-          <Route path="/helper/:id" element={<HelperDetailPage />} />
+          <Route path="/helper/:chatid" element={<HelperDetailPage />} />
           <Route path="/tool" element={<ToolPage />} />
           <Route path="/tool/:typeid" element={<ToolDetailPage />} />
           <Route path="/todos" element={<TodoPage />} />

@@ -299,6 +299,7 @@ const ToolDetailPage = () => {
                 // 开始显示“报告生成中”状态
                 setIsGeneratingReport(true);
                 const res = await createReportFromChat(typeid, items);
+                console.log(res.data.data)
 
                 if (res.data?.data?.content) {
                     setReportContent(res.data.data.content); // 显示内容
@@ -550,8 +551,6 @@ const ToolDetailPage = () => {
     };
 
 
-
-
     return (
         <Flex vertical gap="middle" style={{ height: '100vh', padding: 0 }}>
             <CustomSplitter style={{ flex: 1 }} >
@@ -689,13 +688,13 @@ const ToolDetailPage = () => {
                 >
                     <div style={{ padding: 24, overflowY: 'auto', height: '100%' }}>
                         {isGeneratingReport ? (
-                            // ✅ 渲染“生成中动画”
+                            // 渲染“生成中动画”
                             <div style={{ textAlign: 'center', marginTop: 100 }}>
                                 <Spin size="large" />
                                 <Title level={5} style={{ marginTop: 24 }}>正在生成法律意见书报告，请稍候...</Title>
                             </div>
                         ) : reportContent ? (
-                            // ✅ 渲染 Markdown 报告内容
+                            // 渲染 Markdown 报告内容
                             <>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                     <Title level={5}>法律意见书报告</Title>
@@ -711,7 +710,7 @@ const ToolDetailPage = () => {
                                 />
                             </>
                         ) : (
-                            // ✅ 初始问卷渲染区域（不变）
+                            // 初始问卷渲染区域（不变）
                             <Form form={form} layout="vertical" onFinish={handleSubmit}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                                     <div>

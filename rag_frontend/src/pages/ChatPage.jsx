@@ -4,6 +4,7 @@ import { Input, Button, message, Modal, Dropdown, Menu, Avatar, Flex, Space, Spi
 import { useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { useParams } from 'react-router-dom';
 import rehypeHighlight from 'rehype-highlight';
 import { ApiOutlined, LinkOutlined, SearchOutlined } from '@ant-design/icons';
 import {
@@ -28,6 +29,7 @@ import {
     ShareAltOutlined,
     SmileOutlined,
     StopOutlined,
+    ContainerOutlined,
 } from '@ant-design/icons';
 import {
     Attachments,
@@ -49,6 +51,7 @@ import {
     changeDiscription,
     deleteChat,
     streamMessage,
+    getChatSummary,
 } from '../api/api';
 
 
@@ -297,20 +300,53 @@ function ChatPage() {
     const [curConversation, setCurConversation] = useState(null);
     const [userName] = useState(localStorage.getItem('username'));
     const [loading, setLoading] = useState(false);
+    const [loadingSummary, setLoadingSummary] = useState(false);
     const { token } = theme.useToken();
+    const { chatid } = useParams();
+    const [summary, setSummary] = useState('');
 
     const messagesEndRef = useRef(null);
-    // let scrollPending = false;
 
-    // const scrollToBottom = () => {
-    // if (!scrollPending) {
-    //     scrollPending = true;
-    //     requestAnimationFrame(() => {
-    //     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    //     scrollPending = false;
-    //     });
-    // }
-    // };
+    const handleGenerateSummary = async () => {
+        if (!chatid) {
+            message.error('聊天ID无效');
+            return;
+        }
+        setLoadingSummary(true);
+        try {
+            const res = await getChatSummary(chatid);
+            message.success('摘要生成成功');
+            console.log('摘要内容:', res.data);
+            setSummary(res.data);  // 保存摘要内容到状态
+            if (summary)
+                downloadMd();
+            // 你可以在页面中渲染 summary
+        } catch (error) {
+            console.error('摘要生成失败', error);
+            message.error('摘要生成失败，请重试');
+        } finally {
+            setLoadingSummary(false);
+        }
+    };
+    const downloadMd = () => {
+        if (!summary) {
+            message.warning('摘要为空，无法下载');
+            return;
+        }
+        const blob = new Blob([summary], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+
+        // 自动生成文件名
+        const filename = `咨询摘要-${new Date().toISOString().slice(0, 10)}.md`;
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    };
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     };
@@ -664,19 +700,19 @@ function ChatPage() {
                         <Flex justify="space-between" align="center">
                             {/* 🌟 左侧按钮组 */}
                             <Flex gap="small" align="center">
-                                <Button style={iconStyle} type="text" icon={<LinkOutlined />} />
-                                <Divider type="vertical" />
-                                Deep Thinking
-                                <Switch size="small" />
-                                <Divider type="vertical" />
-                                <Button icon={<SearchOutlined />}>Global Search</Button>
+                                <div></div>
                             </Flex>
 
                             {/* 🌟 右侧操作按钮 */}
                             <Flex align="center">
-                                <Button type="text" style={iconStyle} icon={<ApiOutlined />} />
-                                <Divider type="vertical" />
-                                <SpeechButton style={iconStyle} />
+                                <Button
+                                    type="text"
+                                    style={iconStyle}
+                                    icon={<ContainerOutlined />}
+                                    loading={loadingSummary}  // 这里绑定loading状态
+                                    disabled={loadingSummary}
+                                    onClick={handleGenerateSummary}
+                                />
                                 <Divider type="vertical" />
                                 {loading ? (
                                     <LoadingButton type="default" />
