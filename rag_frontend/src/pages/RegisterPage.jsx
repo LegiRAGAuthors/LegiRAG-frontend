@@ -15,7 +15,7 @@ const RegisterForm = () => {
   const onFinish = async (values) => {
     setLoading(true);
     try {
-      const response = await fetch("http://10.54.11.157:8000/users/register", {
+      const response = await fetch("http://localhost:8000/users/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

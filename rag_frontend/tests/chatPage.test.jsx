@@ -5,7 +5,7 @@ import ChatPage from '../src/pages/ChatPage';
 import * as api from '../src/api/api';
 
 beforeAll(() => {
-    global.URL.createObjectURL = vi.fn(() => 'blob:http://10.54.11.157/fake-blob-url');
+    global.URL.createObjectURL = vi.fn(() => 'blob:http://localhost/fake-blob-url');
     global.URL.revokeObjectURL = vi.fn();
   });
   
