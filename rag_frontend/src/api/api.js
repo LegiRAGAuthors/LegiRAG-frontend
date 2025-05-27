@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: 'http://localhost:8000',  // 你的后端 API 地址
+    baseURL: 'http://10.54.11.157:8000',  // 你的后端 API 地址
     timeout: 20000,
 });
 
@@ -107,7 +107,7 @@ export const streamMessage = async (id, question, onChunk) => {
     const token = getToken();
     const intId = parseInt(id, 10);
 
-    const response = await fetch(`http://localhost:8000/legalConsultation/chats/${intId}/answer/stream`, {
+    const response = await fetch(`http://10.54.11.157:8000/legalConsultation/chats/${intId}/answer/stream`, {
         method: 'POST',
         headers: {
             'Authorization': `Bearer ${token}`,
@@ -376,7 +376,7 @@ export const streamReminderMessage = async (id, question, onChunk) => {
     const token = getToken();
     const intId = parseInt(id, 10);
 
-    const response = await fetch(`http://localhost:8000/reminder/${intId}/answer/stream`, {
+    const response = await fetch(`http://10.54.11.157:8000/reminder/${intId}/answer/stream`, {
         method: 'POST',
         headers: {
             'Authorization': `Bearer ${token}`,
