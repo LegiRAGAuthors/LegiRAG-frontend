@@ -72,24 +72,4 @@ describe('注册页集成测试', () => {
     expect(await screen.findByText('两次输入的密码不一致')).toBeInTheDocument();
   });
 
-  // it('应处理 API 错误响应', async () => {
-  //   // 覆盖默认 Mock 返回错误
-  //   server.use(
-  //     http.post('http://localhost:8000/users/register', () => {
-  //       return new HttpResponse(null, { status: 400 });
-  //     })
-  //   );
-  //   console.log("after server use")
 
-  //   render(
-  //     <MemoryRouter initialEntries={['/register']}>
-  //       <Register />
-  //     </MemoryRouter>
-  //   );
-
-  //   await userEvent.click(screen.getByText('注 册'));
-  //   // 验证注册失败的错误提示是否出现
-  //   expect(await screen.findByText(/注册失败/)).toBeInTheDocument();
-  // })
-  // ;
-// });

@@ -1,21 +1,21 @@
-import React, { useState,useEffect } from "react";
-import { Layout, Card, Checkbox, DatePicker, Button, Input, Popconfirm } from "antd";
+import React, { useState, useEffect } from "react";
+import {
+  Layout, Card, Checkbox, DatePicker, Input, Popconfirm, message
+} from "antd";
 import {
   EditOutlined,
   DeleteOutlined,
   ScheduleOutlined,
-  PlusOutlined,
   MinusCircleOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import "./TodoPage.css";
-import mockTodo from "../components/MockData"
-
-import { getAllTasks } from "../api/api"; 
-
-
-
-
+import {
+  getAllTasks,
+  deleteReminder,
+  deleteTask,
+  modifyTask ,
+} from "../api/api";
 
 const { Header, Content } = Layout;
 
@@ -40,17 +40,14 @@ const TodoPage = () => {
   const [editingCardId, setEditingCardId] = useState(null);
 
   useEffect(() => {
-   const fetchTasks = async () => {
+    const fetchTasks = async () => {
       try {
         const res = await getAllTasks();
-        console.log("getAllTasks - result :", res);
-        
+        console.log("getAllTasks response:", res);
         if (res?.code === 401) {
-          message.error('登录已过期，请重新登录');
-          navigate('/login');
+          message.error("登录已过期，请重新登录");
           return;
         }
-
         if (res?.code === 200) {
           setTasks(res.data);
         }
@@ -59,9 +56,8 @@ const TodoPage = () => {
       }
     };
 
-
-  fetchTasks();
-}, []);
+    fetchTasks();
+  }, []);
 
   const groupedData = groupByReminderId(tasks);
 
@@ -72,39 +68,75 @@ const TodoPage = () => {
     setEditValue(task.content);
   };
 
-  const saveEdit = (task) => {
-    const id = getUniqueId(task);
-    setTasks(tasks.map(t =>
-      getUniqueId(t) === id ? { ...t, content: editValue } : t
-    ));
-    setEditingId(null);
+  const saveEdit = async (task) => {
+    const updatedTask = {
+      ...task,
+      content: task.content ?? editValue,
+      deadline: task.deadline ?? dayjs().format(),
+    };
+
+    try {
+      const res = await modifyTask(task.reminderid, task.taskid, {
+        content: updatedTask.content,
+        deadline: updatedTask.deadline,
+      });
+
+      console.log("modifyTask response:", res);
+
+      if (res.code === 200) {
+        message.success("任务更新成功");
+        setTasks((prev) =>
+          prev.map((t) =>
+            t.reminderid === task.reminderid && t.taskid === task.taskid
+              ? { ...t, ...updatedTask }
+              : t
+          )
+        );
+        setEditingId(null);
+      } else {
+        message.error(res.message || "更新失败");
+      }
+    } catch (error) {
+      message.error(error.response?.data?.message || "更新失败");
+    }
   };
 
   const handleDateChange = (taskId, newDate) => {
-    setTasks(tasks.map(t =>
-      t.taskid === taskId ? { ...t, deadline: newDate } : t
-    ));
+    const task = tasks.find((t) => t.taskid === taskId);
+    if (!task) return;
+
+    const updatedTask = { ...task, deadline: newDate?.format() };
+    saveEdit(updatedTask);
   };
 
-  const handleAddTask = (reminderid) => {
-    const existingTasks = tasks.filter(t => t.reminderid === Number(reminderid));
-    const maxTaskId = existingTasks.length > 0 ? Math.max(...existingTasks.map(t => t.taskid)) : 0;
-    const newTask = {
-      reminderid: Number(reminderid),
-      case: existingTasks[0]?.case || "新事项",
-      taskid: maxTaskId + 1,
-      content: "新任务",
-      deadline: dayjs().format(),
-    };
-    setTasks([...tasks, newTask]);
+  const handleDeleteTask = async (reminderid, taskid) => {
+    try {
+      const res = await deleteTask(reminderid, taskid);
+      console.log("deleteTask response:", res);
+      if (res.data.code === 200) {
+        message.success("删除任务成功");
+        setTasks(tasks.filter((t) => !(t.reminderid === reminderid && t.taskid === taskid)));
+      } else {
+        message.error(res.data.message || "删除失败");
+      }
+    } catch (error) {
+      message.error(error.response?.data?.message || "删除失败");
+    }
   };
 
-  const handleDeleteTask = (reminderid, taskid) => {
-    setTasks(tasks.filter(t => !(t.reminderid === reminderid && t.taskid === taskid)));
-  };
-
-  const handleDeleteReminder = (reminderid) => {
-    setTasks(tasks.filter(t => t.reminderid !== reminderid));
+  const handleDeleteReminder = async (reminderid) => {
+    try {
+      const res = await deleteReminder(reminderid);
+      console.log("deleteReminder response:", res);
+      if (res.data.code === 200) {
+        message.success("删除整个提醒成功");
+        setTasks(tasks.filter((t) => t.reminderid !== reminderid));
+      } else {
+        message.error(res.data.message || "删除失败");
+      }
+    } catch (error) {
+      message.error(error.response?.data?.message || "删除失败");
+    }
   };
 
   return (
@@ -123,10 +155,8 @@ const TodoPage = () => {
                 title={caseTitle}
                 style={{ marginBottom: "16px" }}
                 actions={[
-                  <span key="edit" onClick={() =>
-                    setEditingCardId(editingCardId === reminderId ? null : reminderId)
-                  }>
-                    <EditOutlined /> 
+                  <span key="edit" onClick={() => setEditingCardId(editingCardId === reminderId ? null : reminderId)}>
+                    <EditOutlined />
                   </span>,
                   <Popconfirm
                     title="确定要删除整个提醒吗？"
@@ -135,7 +165,7 @@ const TodoPage = () => {
                     cancelText="取消"
                     key="delete"
                   >
-                    <DeleteOutlined /> 
+                    <DeleteOutlined />
                   </Popconfirm>,
                 ]}
                 className="todo-card"
@@ -145,7 +175,6 @@ const TodoPage = () => {
                   return (
                     <div key={taskUniqueId} className="task-item">
                       <div className="task-row">
-                        {/* 左侧：Checkbox + 内容 */}
                         <div className="content-section">
                           <div className="checkbox-content">
                             <Checkbox style={{ marginRight: 8 }} />
@@ -154,8 +183,8 @@ const TodoPage = () => {
                                 autoFocus
                                 value={editValue}
                                 onChange={(e) => setEditValue(e.target.value)}
-                                onBlur={() => saveEdit(task)}
-                                onPressEnter={() => saveEdit(task)}
+                                onBlur={() => saveEdit({ ...task, content: editValue })}
+                                onPressEnter={() => saveEdit({ ...task, content: editValue })}
                                 className="edit-input"
                               />
                             ) : (
@@ -170,13 +199,10 @@ const TodoPage = () => {
                           </div>
                         </div>
 
-                        {/* 右侧：日期选择器 + 删除按钮（编辑模式） */}
                         <div className="date-picker-fixed">
                           <DatePicker
                             value={dayjs(task.deadline).isValid() ? dayjs(task.deadline) : null}
-                            onChange={(date) =>
-                              handleDateChange(task.taskid, date)
-                            }
+                            onChange={(date) => handleDateChange(task.taskid, date)}
                             bordered={false}
                             allowClear={false}
                             suffixIcon={null}
@@ -194,17 +220,6 @@ const TodoPage = () => {
                     </div>
                   );
                 })}
-                {editingCardId === reminderId && (
-                  <Button
-                    type="dashed"
-                    icon={<PlusOutlined />}
-                    onClick={() => handleAddTask(Number(reminderId))}
-                    style={{ marginTop: 12 }}
-                    block
-                  >
-                    添加任务
-                  </Button>
-                )}
               </Card>
             </div>
           ))}

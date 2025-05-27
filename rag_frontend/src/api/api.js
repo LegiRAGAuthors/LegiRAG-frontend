@@ -56,6 +56,7 @@ export const allHistory = async () => {
             Authorization: `Bearer ${token}`,
         },
     });
+    return null;
 };
 
 export const changeDiscription = async (id, description) => {
@@ -192,13 +193,22 @@ export const createReportFromChat = async (chatid, items) => {
 
 
 // Knowledge 相关 API
-export const getAllKnowledgeReports = async () => {
-    const token = getToken();
-    return api.get('/knowledge/me', {
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+export const getAllKnowledgeReports = async (
+  collection_name,
+  page = 1,
+  page_size = 10
+) => {
+  const token = getToken();
+  return api.get('/upload/get_dir', {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    params: {
+      collection_name,
+      page,
+      page_size,
+    },
+  });
 };
 
 export const getKnowledgeQaPairs = async (typeid) => {
@@ -210,13 +220,75 @@ export const getKnowledgeQaPairs = async (typeid) => {
     });
 };
 
+export const deleteKnowledgeQaItem = async (id) => {
+  const token = getToken();
+  return api.delete(`/knowledge/${id}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+};
+
+//Knowledge 上传相关API
+export const uploadArticles = async (file) => {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    return api.post('/upload/upload_articles/', formData, {
+        headers: {
+            'Authorization': `Bearer ${token}`,
+        },
+    });
+};
+
+export const uploadCases = async (file) => {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    return api.post('/upload/upload_cases/', formData, {
+        headers: {
+            'Authorization': `Bearer ${token}`,
+        },
+    });
+};
+
+export const uploadKnowledge = async (file) => {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    return api.post('/upload/upload_knowledge/', formData, {
+        headers: {
+            'Authorization': `Bearer ${token}`,
+        },
+    });
+};
+
+export const uploadTemplate = async (file) => {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append('file', file);
+
+    return api.post('/upload/upload_template/', formData, {
+        headers: {
+            'Authorization': `Bearer ${token}`,
+        },
+    });
+};
+
+
+
+
+
 
 
 
 
 // Reminder 相关 API
 
-
+//得到所有的待完成任务
 export const getAllTasks = async () => {
     const token = getToken();
     return api.get('/reminder/allTasks', {
@@ -227,6 +299,7 @@ export const getAllTasks = async () => {
     });
 };
 
+
 export const updateTask = async (reminderid, taskid, deadline, content) => {
     const token = getToken();
     return api.patch(`/reminder/${reminderid}/${taskid}`, { deadline, content }, {
@@ -236,6 +309,7 @@ export const updateTask = async (reminderid, taskid, deadline, content) => {
         },
     });
 };
+
 
 export const getReminderChats = async () => {
     const token = getToken();
@@ -339,6 +413,7 @@ export const createReminder = async (chatid, data) => {
     });
 };
 
+
 export const getReminderTasks = async () => {
     const token = getToken();
     return api.get('/reminder/allTasks', {
@@ -347,7 +422,6 @@ export const getReminderTasks = async () => {
         },
     });
 };
-
 export const getOneReminder = async (reminderid) => {
     const token = getToken();
     return api.get(`/reminder/getreminder/${reminderid}`, {
@@ -357,7 +431,7 @@ export const getOneReminder = async (reminderid) => {
     });
 };
 
-
+// 删除整个 reminder
 export const deleteReminder = async (reminderid) => {
     const token = getToken();
     return api.delete(`/reminder/deletereminder/${reminderid}`, {
@@ -384,3 +458,15 @@ export const updateTaskDetails = async (reminderid, taskid, data) => {
         },
     });
 };
+
+export const modifyTask = async (reminderid, taskid, data) => {
+  const token = getToken();
+  return api.patch(`/reminder/modifytask/${reminderid}/${taskid}`, data, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+  });
+};
+
+
