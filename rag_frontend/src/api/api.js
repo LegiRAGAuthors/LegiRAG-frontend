@@ -2,7 +2,7 @@ import axios from 'axios';
 
 const api = axios.create({
     baseURL: 'http://localhost:8000',  // 你的后端 API 地址
-    timeout: 20000,
+    timeout: 60000,
 });
 
 const getToken = () => {
@@ -177,10 +177,10 @@ export const createReport = async (typeid, chatid) => {
     });
 };
 
-export const createReportFromChat = async (chatid, items) => {
+export const createReportFromChat = async (typeid, items) => {
     const token = getToken();
     return api.post(
-        `/suggestReport/${chatid}/reportCreate`,
+        `/suggestReport/${typeid}/reportCreate`,
         { items },
         {
             headers: {
@@ -191,24 +191,64 @@ export const createReportFromChat = async (chatid, items) => {
     );
 };
 
+export const getSuggestQaPairs = async (typeid) => {
+    const token = getToken();
+    return api.get(`/suggestReport/${typeid}/qa`, {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
+};
+
+export const streamRagAnswer = async (id, question, onChunk) => {
+    const token = getToken();
+    const intId = parseInt(id, 10);
+
+    const response = await fetch(`http://localhost:8000/suggestReport/${id}/answer/stream`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ question })  // 而不仅仅是 {question}
+    });
+
+    if (!response.body) {
+        throw new Error("Response body is empty");
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let fullText = '';
+
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = decoder.decode(value, { stream: true });
+        fullText += chunk;
+        onChunk(chunk);  // 每接收到一段就执行回调（用于前端更新 UI）
+    }
+
+    return fullText;
+};
 
 // Knowledge 相关 API
 export const getAllKnowledgeReports = async (
-  collection_name,
-  page = 1,
-  page_size = 10
+    collection_name,
+    page = 1,
+    page_size = 10
 ) => {
-  const token = getToken();
-  return api.get('/upload/get_dir', {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    params: {
-      collection_name,
-      page,
-      page_size,
-    },
-  });
+    const token = getToken();
+    return api.get('/upload/get_dir', {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+        params: {
+            collection_name,
+            page,
+            page_size,
+        },
+    });
 };
 
 export const getKnowledgeQaPairs = async (typeid) => {
@@ -221,12 +261,12 @@ export const getKnowledgeQaPairs = async (typeid) => {
 };
 
 export const deleteKnowledgeQaItem = async (id) => {
-  const token = getToken();
-  return api.delete(`/knowledge/${id}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+    const token = getToken();
+    return api.delete(`/knowledge/${id}`, {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
 };
 
 //Knowledge 上传相关API
@@ -404,13 +444,17 @@ export const streamReminderMessage = async (id, question, onChunk) => {
     return fullText;
 };
 
-export const createReminder = async (chatid, data) => {
+export const createReminder = async (chatid) => {
     const token = getToken();
-    return api.post(`/reminder/${chatid}/newreminder`, data, {
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+    return api.post(
+        `/reminder/${chatid}/newreminder`,
+        {}, // 请求体为空时，传空对象
+        {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        }
+    );
 };
 
 
@@ -460,13 +504,13 @@ export const updateTaskDetails = async (reminderid, taskid, data) => {
 };
 
 export const modifyTask = async (reminderid, taskid, data) => {
-  const token = getToken();
-  return api.patch(`/reminder/modifytask/${reminderid}/${taskid}`, data, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-  });
+    const token = getToken();
+    return api.patch(`/reminder/modifytask/${reminderid}/${taskid}`, data, {
+        headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+        },
+    });
 };
 
 

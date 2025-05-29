@@ -225,23 +225,6 @@ function HelperPage() {
             }
         };
 
-        const getChatMessages = async () => {
-            if (!id) {
-                console.log('No ID provided, skipping API request.');
-                return;  // 如果没有 id，就不发送请求
-            }
-
-            try {
-                const response = await getReminderQaPairs(id);
-                const messages = response.data.map((item) => [
-                    { sender: 'user', text: item.question },
-                    { sender: 'bot', text: item.answer, reference: item.reference },
-                ]).flat();
-                setChatMessages(messages);
-            } catch (error) {
-                console.error('Error fetching chat details:', error);
-            }
-        };
 
         // 先清空聊天消息
         setChatMessages([]);
@@ -250,7 +233,6 @@ function HelperPage() {
         getHistoryChats();
 
         // 获取聊天消息
-        getChatMessages();
     }, [id]); // 依赖 id 变化
 
 
@@ -260,6 +242,7 @@ function HelperPage() {
         setLoading(true);
         try {
             const response = await createReminderChat();
+            console.log(response.data)
             const chatId = response.data.id;
             navigate(`/helper/${chatId}`, {
                 state: {

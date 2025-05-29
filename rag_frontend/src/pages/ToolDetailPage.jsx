@@ -53,7 +53,9 @@ import {
     deleteChat,
     streamMessage,
     createReport,
-    createReportFromChat
+    createReportFromChat,
+    streamRagAnswer,
+    getSuggestQaPairs
 } from '../api/api';
 
 const useStyle = createStyles(({ token, css }) => {
@@ -326,7 +328,7 @@ const ToolDetailPage = () => {
         const fetchQuestions = async () => {
             try {
                 const res = await createReport(typeid, null);
-                console.log(res.data.data)
+
                 setQuestions(res.data.data || []);
             } catch (err) {
                 console.error('问卷加载失败', err);
@@ -334,6 +336,27 @@ const ToolDetailPage = () => {
                 setLoading(false);
             }
         };
+        const getChatMessages = async () => {
+            try {
+                const response = await getSuggestQaPairs(typeid);
+                console.log(response.data)
+                console.log("hhhh")
+
+                const messages = response.data.map((item) => [
+                    { sender: 'user', text: item.question },
+                    {
+                        sender: 'bot',
+                        text: item.answer,
+                        reference: item.reference,
+                    },
+
+                ]).flat();
+                setChatMessages(messages);
+            } catch (error) { console.error("getSuggestQaPairs 调用失败：", error); }
+        };
+
+        setChatMessages([]);
+        getChatMessages();
 
         fetchQuestions();
     }, [typeid]);
@@ -375,7 +398,6 @@ const ToolDetailPage = () => {
         if (loading) {
             const timer = setTimeout(() => {
                 setLoading(false);
-                setValue('');
                 console.log('Send message successfully!');
             }, 2000);
             return () => {
@@ -387,41 +409,6 @@ const ToolDetailPage = () => {
     useEffect(() => {
         scrollToBottom();
     }, [chatMessages]);
-
-    useEffect(() => {
-        const getHistoryChats = async () => {
-            try {
-                const response = await allHistory();
-                setHistoryMessages(response.data);
-            } catch (error) {
-                const errorMsg = error.response?.data?.message || error.message;
-                Modal.error({
-                    title: '历史加载失败',
-                    content: errorMsg || '服务器错误',
-                });
-            }
-        };
-
-        const getChatMessages = async () => {
-            try {
-                const response = await getChatDetails(id);
-                const messages = response.data.map((item) => [
-                    { sender: 'user', text: item.question },
-                    {
-                        sender: 'bot',
-                        text: item.answer,
-                        reference: item.reference,
-                    },
-
-                ]).flat();
-                setChatMessages(messages);
-            } catch (error) { }
-        };
-
-        setChatMessages([]);
-        getHistoryChats();
-        getChatMessages();
-    }, [id]);
 
 
     const MOCK_MODE = false; // 控制是否启用 mock 流式输出
@@ -441,7 +428,7 @@ const ToolDetailPage = () => {
         setChatMessages((prev) => [...prev, typingMsg]);
 
         try {
-            await streamMessage(id, q, (chunk) => {
+            await streamRagAnswer(typeid, q, (chunk) => {
                 setChatMessages((prev) => {
                     const updated = [...prev];
                     if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
@@ -525,7 +512,7 @@ const ToolDetailPage = () => {
 
         } else {
             try {
-                await streamMessage(id, userInput, (chunk) => {
+                await streamRagAnswer(typeid, userInput, (chunk) => {
                     setChatMessages((prev) => {
                         const updated = [...prev];
                         if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
@@ -538,6 +525,7 @@ const ToolDetailPage = () => {
                         return [...updated];
                     });
                 });
+                console.log("here")
             } catch (error) {
                 Modal.error({
                     title: '发送失败',
@@ -653,20 +641,16 @@ const ToolDetailPage = () => {
                                     <Flex justify="space-between" align="center">
                                         {/* 🌟 左侧按钮组 */}
                                         <Flex gap="small" align="center">
-                                            <Button style={iconStyle} type="text" icon={<LinkOutlined />} />
+                                            <Button style={iconStyle} type="text" />
                                             <Divider type="vertical" />
-                                            Deep Thinking
-                                            <Switch size="small" />
+
                                             <Divider type="vertical" />
-                                            <Button icon={<SearchOutlined />}>Global Search</Button>
+
                                         </Flex>
 
                                         {/* 🌟 右侧操作按钮 */}
                                         <Flex align="center">
-                                            <Button type="text" style={iconStyle} icon={<ApiOutlined />} />
-                                            <Divider type="vertical" />
-                                            <SpeechButton style={iconStyle} />
-                                            <Divider type="vertical" />
+
                                             {loading ? (
                                                 <LoadingButton type="default" />
                                             ) : (

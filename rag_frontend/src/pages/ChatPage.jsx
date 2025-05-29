@@ -318,8 +318,9 @@ function ChatPage() {
             message.success('摘要生成成功');
             console.log('摘要内容:', res.data);
             setSummary(res.data);  // 保存摘要内容到状态
-            if (summary)
-                downloadMd();
+            if (res.data)
+                downloadMd(res.data);
+
             // 你可以在页面中渲染 summary
         } catch (error) {
             console.error('摘要生成失败', error);
@@ -328,16 +329,15 @@ function ChatPage() {
             setLoadingSummary(false);
         }
     };
-    const downloadMd = () => {
-        if (!summary) {
+    const downloadMd = (content) => {
+        if (!content) {
             message.warning('摘要为空，无法下载');
             return;
         }
-        const blob = new Blob([summary], { type: 'text/markdown;charset=utf-8' });
+        const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
 
-        // 自动生成文件名
         const filename = `咨询摘要-${new Date().toISOString().slice(0, 10)}.md`;
         link.href = url;
         link.download = filename;
@@ -347,6 +347,7 @@ function ChatPage() {
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
     };
+
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     };

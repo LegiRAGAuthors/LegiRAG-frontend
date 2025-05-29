@@ -337,7 +337,6 @@ function HelperDetailPage() {
         if (loading) {
             const timer = setTimeout(() => {
                 setLoading(false);
-                setValue('');
                 console.log('Send message successfully!');
             }, 2000);
             return () => {
@@ -355,6 +354,7 @@ function HelperDetailPage() {
             try {
                 const response = await getReminderChats();
                 setHistoryMessages(response.data);
+                console.log(response.data)
             } catch (error) {
                 const errorMsg = error.response?.data?.message || error.message;
                 Modal.error({
@@ -365,17 +365,18 @@ function HelperDetailPage() {
         };
 
         const getChatMessages = async () => {
-            if (!id) {
+            if (!chatid) {
                 console.log('No ID provided, skipping API request.');
                 return;  // 如果没有 id，就不发送请求
             }
 
             try {
-                const response = await getReminderQaPairs(id);
+                const response = await getReminderQaPairs(chatid);
                 const messages = response.data.map((item) => [
                     { sender: 'user', text: item.question },
                     { sender: 'bot', text: item.answer, reference: item.reference },
                 ]).flat();
+                console.log(messages)
                 setChatMessages(messages);
             } catch (error) {
                 console.error('Error fetching chat details:', error);
@@ -390,7 +391,7 @@ function HelperDetailPage() {
 
         // 获取聊天消息
         getChatMessages();
-    }, [id]); // 依赖 id 变化
+    }, [chatid]); // 依赖 id 变化
 
     const MOCK_MODE = false; // 控制是否启用 mock 流式输出
     useEffect(() => {
@@ -521,8 +522,6 @@ function HelperDetailPage() {
 
 
     return (
-
-
         <div className={styles.chat}>
             <label className={styles.chatName}>{description}</label>
             <div className={styles.chatList}>
