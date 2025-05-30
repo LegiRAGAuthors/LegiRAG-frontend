@@ -194,18 +194,6 @@ function HelperPage() {
         fontSize: 18,
         color: token.colorText,
     };
-    React.useEffect(() => {
-        if (loading) {
-            const timer = setTimeout(() => {
-                setLoading(false);
-                setValue('');
-                console.log('Send message successfully!');
-            }, 2000);
-            return () => {
-                clearTimeout(timer);
-            };
-        }
-    }, [loading]);
 
     useEffect(() => {
         scrollToBottom();
