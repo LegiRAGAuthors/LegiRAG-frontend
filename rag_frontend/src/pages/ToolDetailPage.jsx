@@ -424,14 +424,14 @@ const ToolDetailPage = () => {
         const userMessage = { sender: 'user', text: q };
         setChatMessages((prev) => [...prev, userMessage]);
 
-        const typingMsg = { sender: 'bot', text: '🤖 正在输入中...' };
+        const typingMsg = { sender: 'bot', text: '🤖 正在思考中...' };
         setChatMessages((prev) => [...prev, typingMsg]);
 
         try {
             await streamRagAnswer(typeid, q, (chunk) => {
                 setChatMessages((prev) => {
                     const updated = [...prev];
-                    if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                    if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
                         updated.pop();
                     }
                     if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
@@ -446,7 +446,7 @@ const ToolDetailPage = () => {
                 title: '自动发送失败',
                 content: error.response?.data?.message || error.message || '服务器错误',
             });
-            setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在输入中...'));
+            setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在思考中...'));
         }
 
         setUserInput(''); // 清空 input
@@ -459,7 +459,7 @@ const ToolDetailPage = () => {
         const userMessage = { sender: 'user', text: userInput };
         setChatMessages((prev) => [...prev, userMessage]);
 
-        const typingMsg = { sender: 'bot', text: '🤖 正在输入中...' };
+        const typingMsg = { sender: 'bot', text: '🤖 正在思考中...' };
         setChatMessages((prev) => [...prev, typingMsg]);
 
         if (MOCK_MODE) {
@@ -483,7 +483,7 @@ const ToolDetailPage = () => {
                     current += botText[i++];
                     setChatMessages((prev) => {
                         const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
                             updated.pop();
                         }
                         if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
@@ -515,7 +515,7 @@ const ToolDetailPage = () => {
                 await streamRagAnswer(typeid, userInput, (chunk) => {
                     setChatMessages((prev) => {
                         const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
                             updated.pop();
                         }
                         if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
@@ -531,7 +531,7 @@ const ToolDetailPage = () => {
                     title: '发送失败',
                     content: error.response?.data?.message || error.message || '服务器错误',
                 });
-                setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在输入中...'));
+                setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在思考中...'));
             }
         }
 
@@ -586,14 +586,14 @@ const ToolDetailPage = () => {
                                     ),
                                     type: msg.sender === 'user' ? 'user' : 'bot',
                                     placement: msg.sender === 'user' ? 'end' : 'start',
-                                    typing: msg.text === '🤖 正在输入中...'
+                                    typing: msg.text === '🤖 正在思考中...'
                                         ? { step: 5, interval: 20, suffix: <>💗</> }
                                         : false,
                                     classNames: {
                                         content:
                                             msg.sender === 'user'
                                                 ? ''
-                                                : msg.text === '🤖 正在输入中...'
+                                                : msg.text === '🤖 正在思考中...'
                                                     ? styles.loadingMessage
                                                     : styles.bubbleContent,
                                     },

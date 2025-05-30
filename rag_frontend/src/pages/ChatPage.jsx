@@ -355,18 +355,6 @@ function ChatPage() {
         fontSize: 18,
         color: token.colorText,
     };
-    React.useEffect(() => {
-        if (loading) {
-            const timer = setTimeout(() => {
-                setLoading(false);
-                setValue('');
-                console.log('Send message successfully!');
-            }, 2000);
-            return () => {
-                clearTimeout(timer);
-            };
-        }
-    }, [loading]);
 
     useEffect(() => {
         scrollToBottom();
@@ -424,14 +412,15 @@ function ChatPage() {
         const userMessage = { sender: 'user', text: q };
         setChatMessages((prev) => [...prev, userMessage]);
 
-        const typingMsg = { sender: 'bot', text: '🤖 正在输入中...' };
+        const typingMsg = { sender: 'bot', text: '🤖 正在思考中...' };
         setChatMessages((prev) => [...prev, typingMsg]);
 
         try {
+            setUserInput(''); // 清空 input
             await streamMessage(id, q, (chunk) => {
                 setChatMessages((prev) => {
                     const updated = [...prev];
-                    if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                    if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
                         updated.pop();
                     }
                     if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
@@ -441,15 +430,17 @@ function ChatPage() {
                     return [...updated];
                 });
             });
+            setLoading(false);
         } catch (error) {
             Modal.error({
                 title: '自动发送失败',
                 content: error.response?.data?.message || error.message || '服务器错误',
             });
-            setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在输入中...'));
+            setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在思考中...'));
+            setLoading(false);
         }
 
-        setUserInput(''); // 清空 input
+
     };
 
 
@@ -459,7 +450,7 @@ function ChatPage() {
         const userMessage = { sender: 'user', text: userInput };
         setChatMessages((prev) => [...prev, userMessage]);
 
-        const typingMsg = { sender: 'bot', text: '🤖 正在输入中...' };
+        const typingMsg = { sender: 'bot', text: '🤖 正在思考中...' };
         setChatMessages((prev) => [...prev, typingMsg]);
 
         if (MOCK_MODE) {
@@ -483,7 +474,7 @@ function ChatPage() {
                     current += botText[i++];
                     setChatMessages((prev) => {
                         const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
                             updated.pop();
                         }
                         if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
@@ -512,10 +503,11 @@ function ChatPage() {
 
         } else {
             try {
+                setUserInput('');
                 await streamMessage(id, userInput, (chunk) => {
                     setChatMessages((prev) => {
                         const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
                             updated.pop();
                         }
                         if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
@@ -524,17 +516,21 @@ function ChatPage() {
                         updated[updated.length - 1].text += chunk;
                         return [...updated];
                     });
+
                 });
+                setLoading(false);
+
             } catch (error) {
                 Modal.error({
                     title: '发送失败',
                     content: error.response?.data?.message || error.message || '服务器错误',
                 });
-                setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在输入中...'));
+                setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在思考中...'));
+                setLoading(false);
             }
         }
 
-        setUserInput('');
+
     };
 
 
@@ -584,14 +580,14 @@ function ChatPage() {
                             ),
                             type: msg.sender === 'user' ? 'user' : 'bot',
                             placement: msg.sender === 'user' ? 'end' : 'center',
-                            typing: msg.text === '🤖 正在输入中...'
+                            typing: msg.text === '🤖 正在思考中...'
                                 ? { step: 5, interval: 20, suffix: <>💗</> }
                                 : false,
                             classNames: {
                                 content:
                                     msg.sender === 'user'
                                         ? styles.bubbleContent
-                                        : msg.text === '🤖 正在输入中...'
+                                        : msg.text === '🤖 正在思考中...'
                                             ? styles.loadingMessage
                                             : styles.bubbleContent,
                             },
@@ -688,8 +684,9 @@ function ChatPage() {
                 autoSize={{ minRows: 2, maxRows: 6 }}
                 placeholder="Press Enter to send message"
                 onSubmit={() => {
-                    handleSendMessage();
                     setLoading(true);
+                    handleSendMessage();
+
                 }}
                 onCancel={() => {
                     setLoading(false);

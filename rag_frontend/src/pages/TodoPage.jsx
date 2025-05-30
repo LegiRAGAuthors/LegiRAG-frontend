@@ -14,7 +14,7 @@ import {
   getAllTasks,
   deleteReminder,
   deleteTask,
-  modifyTask ,
+  modifyTask,
 } from "../api/api";
 
 const { Header, Content } = Layout;
@@ -44,12 +44,12 @@ const TodoPage = () => {
       try {
         const res = await getAllTasks();
         console.log("getAllTasks response:", res);
-        if (res?.code === 401) {
+        if (res?.data?.code === 401) {
           message.error("登录已过期，请重新登录");
           return;
         }
-        if (res?.code === 200) {
-          setTasks(res.data);
+        if (res?.data?.code === 200) {
+          setTasks(res?.data?.data);
         }
       } catch (error) {
         console.error("获取任务失败:", error);
