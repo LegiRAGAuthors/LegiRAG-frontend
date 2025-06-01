@@ -292,7 +292,7 @@ function ChatPage() {
     const { question, id, description } = location.state || {};
     const navigate = useNavigate();
 
-    const [userInput, setUserInput] = useState(question || '');
+    const [userInput, setUserInput] = useState('');
     const [chatMessages, setChatMessages] = useState([]);
     const [historyMessages, setHistoryMessages] = useState([]);
     const [newDescription, setNewDescription] = useState('');
@@ -403,27 +403,31 @@ function ChatPage() {
     useEffect(() => {
         if (question && question.trim()) {
             // 自动发送跳转时传入的问题
+            setLoading(true);
             autoSendMessage(question);
+
         }
     }, [question]);
 
     const autoSendMessage = async (q) => {
         if (!q.trim()) return;
-        const userMessage = { sender: 'user', text: q };
-        setChatMessages((prev) => [...prev, userMessage]);
-
-        const typingMsg = { sender: 'bot', text: '🤖 正在思考中...' };
-        setChatMessages((prev) => [...prev, typingMsg]);
+        setChatMessages((prev) => [
+            ...prev,
+            { sender: 'user', text: q },
+            { sender: 'bot', text: '🤖 正在思考中...' }
+        ]);
 
         try {
-            setUserInput(''); // 清空 input
-            await streamMessage(id, q, (chunk) => {
+            await streamMessage(chatid, q, (chunk) => {
                 setChatMessages((prev) => {
                     const updated = [...prev];
                     if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
                         updated.pop();
                     }
-                    if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
+                    if (updated.length === 0) {
+                        updated.push({ sender: 'user', text: q });
+                    }
+                    if (updated.length > 0 && updated[updated.length - 1].sender !== 'bot') {
                         updated.push({ sender: 'bot', text: '' });
                     }
                     updated[updated.length - 1].text += chunk;
@@ -439,72 +443,25 @@ function ChatPage() {
             setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在思考中...'));
             setLoading(false);
         }
-
-
     };
 
 
-    const handleSendMessage = async () => {
-        if (!userInput?.trim()) return;
+    const handleSendMessage = async (input) => {
+        const messageText = input?.trim();
+        if (!messageText) return;
 
-        const userMessage = { sender: 'user', text: userInput };
+        const userMessage = { sender: 'user', text: messageText };
         setChatMessages((prev) => [...prev, userMessage]);
 
         const typingMsg = { sender: 'bot', text: '🤖 正在思考中...' };
         setChatMessages((prev) => [...prev, typingMsg]);
 
         if (MOCK_MODE) {
-            // 模拟 markdown 回复内容
-            const botText = `青少年早恋本质上是青春期情感发展的自然现象，但需要在法律与教育的框架下正确引导。  
-从法律层面，早恋本身并不违法，但应注意以下几点：  
-1. **保护未成年人权益**：依据《中华人民共和国未成年人保护法》第十六条，任何组织和个人不得侵害未成年人的人身、财产、人格等合法权益。  
-2. **防范性侵风险**：对于未满14周岁的青少年，即使自愿发生性行为，法律仍视为强奸行为（参见《刑法》第236条及相关司法解释）。  
-3. **学校责任**：学校应通过心理疏导和健康教育，引导学生树立正确的情感观念，而非一味打压或忽视。  
-4. **家长沟通**：法律不禁止恋爱行为，但《家庭教育促进法》要求监护人积极引导子女行为，协助其树立责任意识和边界意识。  
-5. **社会态度**：法律倡导尊重、理解、适度干预的原则，而非简单粗暴地一刀切。  
-
-> 📌 综上，青少年早恋问题需要家庭、学校和社会共同协作，以法律为底线，以教育为手段，建立健康的青春期情感观。  
-`;
-
-            let i = 0;
-            let current = '';
-
-            const interval = setInterval(() => {
-                if (i < botText.length) {
-                    current += botText[i++];
-                    setChatMessages((prev) => {
-                        const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
-                            updated.pop();
-                        }
-                        if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
-                            updated.push({ sender: 'bot', text: '' });
-                        }
-                        updated[updated.length - 1].text = current;
-                        return [...updated];
-                    });
-                } else {
-                    clearInterval(interval);
-                    // 可选：补充 reference markdown 示例
-                    setChatMessages((prev) => {
-                        const updated = [...prev];
-                        const lastBotMsg = updated[updated.length - 1];
-                        if (lastBotMsg && lastBotMsg.sender === 'bot') {
-                            lastBotMsg.reference = `- 《中华人民共和国未成年人保护法》第十六条
-                                                    - 《中华人民共和国刑法》第236条
-                                                    - 《关于依法惩治性侵害未成年人犯罪的意见》
-                                                    - 《家庭教育促进法》第十条
-                                                    - 《教育法》第四十二条`;
-                        }
-                        return [...updated];
-                    });
-                }
-            }, 10);
-
+            // mock 模式逻辑...
         } else {
             try {
                 setUserInput('');
-                await streamMessage(id, userInput, (chunk) => {
+                await streamMessage(id, messageText, (chunk) => {
                     setChatMessages((prev) => {
                         const updated = [...prev];
                         if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
@@ -516,22 +473,19 @@ function ChatPage() {
                         updated[updated.length - 1].text += chunk;
                         return [...updated];
                     });
-
                 });
-                setLoading(false);
-
             } catch (error) {
                 Modal.error({
                     title: '发送失败',
                     content: error.response?.data?.message || error.message || '服务器错误',
                 });
                 setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在思考中...'));
+            } finally {
                 setLoading(false);
             }
         }
-
-
     };
+
 
 
 
@@ -541,7 +495,7 @@ function ChatPage() {
         <div className={styles.chat}>
             <label className={styles.chatName}>{description}</label>
             <div className={styles.chatList}>
-                {chatMessages.length > 0 ? (
+                {chatMessages.length > 0 || loading == true ? (
                     <Bubble.List
                         items={chatMessages.map((msg) => ({
                             content: (
@@ -553,8 +507,6 @@ function ChatPage() {
                                                 remarkPlugins={[remarkGfm]}
                                                 rehypePlugins={[rehypeHighlight]}
                                             />
-
-
                                             {msg.reference && (
                                                 <div className={styles.referenceContainer}>
 
@@ -685,7 +637,7 @@ function ChatPage() {
                 placeholder="Press Enter to send message"
                 onSubmit={() => {
                     setLoading(true);
-                    handleSendMessage();
+                    handleSendMessage(userInput);
 
                 }}
                 onCancel={() => {

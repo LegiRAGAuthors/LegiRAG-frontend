@@ -293,7 +293,7 @@ function HelperDetailPage() {
     const { question, id, description } = location.state || {};
     const navigate = useNavigate();
 
-    const [userInput, setUserInput] = useState(question || '');
+    const [userInput, setUserInput] = useState('');
     const [chatMessages, setChatMessages] = useState([]);
     const [historyMessages, setHistoryMessages] = useState([]);
     const [newDescription, setNewDescription] = useState('');
@@ -405,7 +405,10 @@ function HelperDetailPage() {
                     if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
                         updated.pop();
                     }
-                    if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
+                    if (updated.length === 0) {
+                        updated.push({ sender: 'user', text: q });
+                    }
+                    if (updated.length > 0 && updated[updated.length - 1].sender !== 'bot') {
                         updated.push({ sender: 'bot', text: '' });
                     }
                     updated[updated.length - 1].text += chunk;
@@ -532,8 +535,6 @@ function HelperDetailPage() {
                                                 remarkPlugins={[remarkGfm]}
                                                 rehypePlugins={[rehypeHighlight]}
                                             />
-
-
                                             {msg.reference && (
                                                 <div className={styles.referenceContainer}>
 
