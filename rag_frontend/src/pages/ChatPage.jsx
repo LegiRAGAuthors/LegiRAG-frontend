@@ -486,76 +486,86 @@ function ChatPage() {
         }
     };
 
-
-
-
     return (
-
 
         <div className={styles.chat}>
             <label className={styles.chatName}>{description}</label>
             <div className={styles.chatList}>
                 {chatMessages.length > 0 || loading == true ? (
                     <Bubble.List
-                        items={chatMessages.map((msg) => ({
-                            content: (
-                                <div className={styles.markdownWrapper}>
-                                    <div className={msg.sender === 'user' ? styles.markdownWrapperForUser : styles.markdownWrapperForBot}>
-                                        <div className={msg.sender === 'user' ? styles.bubbleForUser : styles.bubbleForBot}>
-                                            <ReactMarkdown
-                                                children={msg.text}
-                                                remarkPlugins={[remarkGfm]}
-                                                rehypePlugins={[rehypeHighlight]}
-                                            />
-                                            {msg.reference && (
-                                                <div className={styles.referenceContainer}>
+                        items={chatMessages.map((msg, index) => {
+                            const contentRef = React.createRef(); // 每条消息一个 ref
 
-                                                    <ReactMarkdown
-                                                        children={'\n\n---\n### 参考内容：\n'}
-                                                        remarkPlugins={[remarkGfm]}
-                                                        rehypePlugins={[rehypeHighlight]}
-                                                    />
+                            const handleCopy = () => {
+                                const text = contentRef.current?.innerText || msg.text || '';
+                                navigator.clipboard.writeText(text).then(() => {
+                                    message.success('复制成功');
+                                });
+                            };
 
-                                                    <div>
+                            return {
+                                content: (
+                                    <div className={styles.markdownWrapper}>
+                                        <div className={msg.sender === 'user' ? styles.markdownWrapperForUser : styles.markdownWrapperForBot}>
+                                            <div
+                                                className={msg.sender === 'user' ? styles.bubbleForUser : styles.bubbleForBot}
+                                                ref={msg.sender === 'bot' ? contentRef : null} // ⬅️ 给 bot 内容挂 ref
+                                            >
+                                                <ReactMarkdown
+                                                    children={msg.text}
+                                                    remarkPlugins={[remarkGfm]}
+                                                    rehypePlugins={[rehypeHighlight]}
+                                                />
+                                                {msg.reference && (
+                                                    <div className={styles.referenceContainer}>
                                                         <ReactMarkdown
-                                                            children={msg.reference}
+                                                            children={'\n\n---\n### 参考内容：\n'}
                                                             remarkPlugins={[remarkGfm]}
                                                             rehypePlugins={[rehypeHighlight]}
                                                         />
+                                                        <div>
+                                                            <ReactMarkdown
+                                                                children={msg.reference}
+                                                                remarkPlugins={[remarkGfm]}
+                                                                rehypePlugins={[rehypeHighlight]}
+                                                            />
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            )}
+                                                )}
+                                            </div>
                                         </div>
-
                                     </div>
-                                </div>
-                            ),
-                            type: msg.sender === 'user' ? 'user' : 'bot',
-                            placement: msg.sender === 'user' ? 'end' : 'center',
-                            typing: msg.text === '🤖 正在思考中...'
-                                ? { step: 5, interval: 20, suffix: <>💗</> }
-                                : false,
-                            classNames: {
-                                content:
-                                    msg.sender === 'user'
+                                ),
+                                type: msg.sender === 'user' ? 'user' : 'bot',
+                                placement: msg.sender === 'user' ? 'end' : 'center',
+                                typing: msg.text === '🤖 正在思考中...' ? { step: 5, interval: 20, suffix: <>💗</> } : false,
+                                classNames: {
+                                    content: msg.sender === 'user'
                                         ? styles.bubbleContent
                                         : msg.text === '🤖 正在思考中...'
                                             ? styles.loadingMessage
                                             : styles.bubbleContent,
-                            },
-                            footer:
-                                msg.sender === 'bot' ? (
-                                    <>
-                                        {/* ✨ 机器人 footer 操作区 */}
+                                },
+                                footer:
+                                    msg.sender === 'bot' ? (
                                         <div className={styles.botActions}>
-                                            <Button type="text" size="small" icon={<ReloadOutlined />} />
-                                            <Button type="text" size="small" icon={<CopyOutlined />} />
-                                            <Button type="text" size="small" icon={<LikeOutlined />} />
-                                            <Button type="text" size="small" icon={<DislikeOutlined />} />
+                                            <Button
+                                                type="text"
+                                                size="small"
+                                                icon={<CopyOutlined style={{ fontSize: '18px' }} />} // 图标变大
+                                                onClick={handleCopy}
+                                                style={{
+                                                    marginLeft: '30px', // 向右对齐
+                                                    fontSize: '16px', // 按钮字体也变大
+                                                }}
+                                            />
+
                                         </div>
-                                    </>
-                                ) : undefined,
-                        }))}
+                                    ) : undefined,
+                                key: msg.id || index,
+                            };
+                        })}
+
                         style={{
                             width: '100%',
                             display: 'flex',

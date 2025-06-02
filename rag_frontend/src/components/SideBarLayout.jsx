@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 
-import { Input, Button, Modal, Menu, theme, Dropdown, Space, Avatar } from 'antd';
+import { Input, Button, Modal, Menu, theme, Dropdown, Space, Avatar, Badge } from 'antd';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
     AlignRightOutlined,
@@ -11,7 +11,7 @@ import {
     PlusOutlined,
     UserOutlined,
 } from '@ant-design/icons';
-
+import eventBus from '../utils/eventBus';
 import {
 
     SettingOutlined,
@@ -31,6 +31,7 @@ import {
     getChatDetails,
     changeDiscription,
     deleteChat,
+    getTodoNums,
 } from '../api/api';
 
 const useStyle = createStyles(({ token, css }) => ({
@@ -112,6 +113,7 @@ const SidebarLayout = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const { token } = theme.useToken();
+    const [numOfTodo, seyNumOfTodo] = useState(0);
 
     const [historyMessages, setHistoryMessages] = useState([]);
     const [editingId, setEditingId] = useState(null);
@@ -136,16 +138,48 @@ const SidebarLayout = () => {
     const loadHistory = async () => {
         try {
             const res = await allHistory();
+
             setHistoryMessages(res.data);
         } catch (e) {
             Modal.error({ title: '加载失败', content: e.message });
         }
     };
 
+    const countOfNum = async () => {
+        try {
+            const res = await getTodoNums();
+            seyNumOfTodo(res?.data?.data?.num);
+            console.log(res?.data?.data?.num);
+        } catch (e) {
+            Modal.error({ title: '加载失败', content: e.message });
+        }
+    }
+
+    useEffect(() => {
+        const handler = () => {
+            console.log('📣 监听到 todoUpdated');
+            countOfNum();
+        };
+        eventBus.on('todoUpdated', handler);
+        return () => eventBus.off('todoUpdated', handler);
+    }, []);
+
+
+    useEffect(() => {
+        countOfNum(); // 初次加载
+        // const interval = setInterval(() => {
+        //     countOfNum();
+        // }, 5000); // 每 5 秒更新一次
+        // return () => clearInterval(interval); // 清理定时器
+    }, []);
+
+
     // 初次加载
     useEffect(() => {
         loadHistory();
     }, []);
+
+
     useEffect(() => {
         const load = async () => {
             try {
@@ -261,7 +295,7 @@ const SidebarLayout = () => {
             <div className={styles.sider}>
                 <div className={styles.logo}>
                     <img
-                        src="https://mdn.alipayobjects.com/huamei_iwk9zp/afts/img/A*eco6RrQhxbMAAAAAAAAAAAAADgCCAQ/original"
+                        src="/logo.png"
                         width={24}
                         height={24}
                         alt="logo"
@@ -395,8 +429,9 @@ const SidebarLayout = () => {
                                 }}
                             >
                                 {/* 左侧图标 */}
-                                <Avatar style={{ backgroundColor: '#fde3cf', color: '#f56a00' }}>U</Avatar>
-
+                                <Badge count={numOfTodo}>
+                                    <Avatar style={{ backgroundColor: '#fde3cf', color: '#f56a00' }}>U</Avatar>
+                                </ Badge>
                                 {/* 右侧用户名 */}
                                 <span style={{ fontSize: 14 }}>用户名：{userName}</span>
                             </div>
@@ -404,7 +439,7 @@ const SidebarLayout = () => {
                     </div>
                 </div>
 
-            </div>
+            </div >
             <div className={styles.chatContent}>   {/* 右侧内容区 */}
                 <Outlet />
             </div>

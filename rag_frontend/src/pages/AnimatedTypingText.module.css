@@ -1,0 +1,36 @@
+.noticeText {
+    font-size: 18px !important;
+    /* 更大的字体 */
+    line-height: 1.6;
+    font-family: 'Courier New', monospace;
+    color: #0a0a0a;
+    /* 浅蓝色背景 */
+    padding: 16px 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    display: inline-block;
+    white-space: pre-wrap;
+}
+
+.typingCursor {
+    display: inline-block;
+    margin-left: 4px;
+    animation: blink 1s step-end infinite;
+    color: #0a0a0a;
+    font-weight: bold;
+    font-size: 28px;
+    /* 更显眼的光标 */
+    vertical-align: bottom;
+}
+
+@keyframes blink {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0;
+    }
+}

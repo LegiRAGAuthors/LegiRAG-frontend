@@ -62,24 +62,41 @@ import {
 import { type } from '@testing-library/user-event/dist/cjs/utility/type.js';
 import create from '@ant-design/icons/lib/components/IconFont';
 
-
+import stylesAni from './AnimatedTypingText.module.css';
 const AnimatedTypingText = ({ text, speed = 50 }) => {
     const [displayedText, setDisplayedText] = useState('');
+    const [isTypingDone, setIsTypingDone] = useState(false);
+    const timerRef = useRef(null);
 
     useEffect(() => {
         let index = 0;
-        const timer = setInterval(() => {
-            setDisplayedText(prev => prev + text[index]);
-            index++;
-            if (index >= text.length) clearInterval(timer);
+        setDisplayedText('');
+        setIsTypingDone(false);
+
+        timerRef.current = setInterval(() => {
+            setDisplayedText((prev) => {
+                const nextChar = text[index];
+                index++;
+                if (index >= text.length) {
+                    clearInterval(timerRef.current);
+                    setIsTypingDone(true);
+                }
+                return prev + nextChar;
+            });
         }, speed);
 
-        return () => clearInterval(timer);
+        return () => {
+            clearInterval(timerRef.current);
+        };
     }, [text, speed]);
 
-    return <span className="noticeText">{displayedText}</span>;
+    return (
+        <span className={stylesAni.noticeText}>
+            {displayedText}
+            {!isTypingDone && <span className="typingCursor">|</span>}
+        </span>
+    );
 };
-
 const useStyle = createStyles(({ token, css }) => {
     return {
         layout: css`
@@ -608,7 +625,7 @@ const ToolDetailPage = () => {
                             items={chatMessages
                                 .map((msg, index) => {
                                     // 过滤空消息：用户发送空字符串时不展示
-                                    if (msg.sender === 'user' && msg.text === '') return undefined;
+                                    if ((msg.sender === 'user' && msg.text === '') || (msg.sender === 'user' && msg.text === null)) return undefined;
 
                                     const isLastBot =
                                         msg.sender === 'bot' && index === chatMessages.length - 1;
@@ -657,10 +674,10 @@ const ToolDetailPage = () => {
 
                                         if (msg.question === '' && isLastBot) {
                                             return (
-                                                <div className={styles.animatedNotice}>
+                                                <div>
                                                     <AnimatedTypingText
-                                                        text="欢迎使用法律意见书，请在右侧按实填写您的情况，问题描述越准确，法律意见越全面越精确。咨询过程中我们将严格保障您的隐私安全，涉及到姓名、身份证号等个人信息时，您可以使用化名等代替。"
-                                                        speed={40} // 每个字的间隔（ms），可调节快慢
+                                                        text={"欢迎使用法律意见书，请在右侧按实填写您的情况，问题描述越准确，法律意见越全面越精确。咨询过程中我们将严格保障您的隐私安全，涉及到姓名、身份证号等个人信息时，您可以使用化名等代替。"}
+                                                        speed={50} // 每个字的间隔（ms），可调节快慢
                                                     />
                                                 </div>
                                             );

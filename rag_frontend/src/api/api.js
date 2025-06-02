@@ -329,6 +329,17 @@ export const uploadTemplate = async (file) => {
 // Reminder 相关 API
 
 //得到所有的待完成任务
+
+export const getTodoNums = async () => {
+    const token = getToken();
+    return api.get('/reminder/numReminder', {
+        headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+        },
+    });
+}
+
 export const getAllTasks = async () => {
     const token = getToken();
     return api.get('/reminder/allTasks', {

@@ -16,7 +16,7 @@ import {
   deleteTask,
   modifyTask,
 } from "../api/api";
-
+import eventBus from '../utils/eventBus';
 const { Header, Content } = Layout;
 
 const groupByReminderId = (data) => {
@@ -115,7 +115,10 @@ const TodoPage = () => {
       console.log("deleteTask response:", res);
       if (res.data.code === 200) {
         message.success("删除任务成功");
+
+
         setTasks(tasks.filter((t) => !(t.reminderid === reminderid && t.taskid === taskid)));
+
       } else {
         message.error(res.data.message || "删除失败");
       }
@@ -130,6 +133,8 @@ const TodoPage = () => {
       console.log("deleteReminder response:", res);
       if (res.data.code === 200) {
         message.success("删除整个提醒成功");
+        eventBus.emit('todoUpdated');
+        console.log("触发成功");
         setTasks(tasks.filter((t) => t.reminderid !== reminderid));
       } else {
         message.error(res.data.message || "删除失败");
