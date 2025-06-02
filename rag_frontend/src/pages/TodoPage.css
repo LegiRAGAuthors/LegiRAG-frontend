@@ -8,17 +8,17 @@
 
 /* 渐变矩形 */
 .header-gradient-box {
-   /* background: linear-gradient(to right, #e5f4ff, #eee7ff); */
+  /* background: linear-gradient(to right, #e5f4ff, #eee7ff); */
   border-radius: 12px;
   padding: 12px 24px;
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: 1200px;
+  /* max-width: 1200px; */
   width: 100%;
   /* margin: 0 auto; */
   margin-top: 10px;
-  margin-left : 10px;
+  margin-left: 10px;
 }
 
 /* 内容区域 */
@@ -26,8 +26,8 @@
   padding: 16px 24px;
   min-height: 280px;
   background-color: #ffffff;
-  max-width: 1200px;
-  margin: 0 ;
+  /* max-width: 1200px; */
+  margin: 0;
   overflow-y: auto;
 }
 
@@ -78,8 +78,10 @@
 .date-picker-fixed {
   display: flex;
   align-items: center;
-  justify-content: flex-end; /* 保证内容靠右 */
-  gap: 4px; /* 控制 DatePicker 和 删除图标之间的间距 */
+  justify-content: flex-end;
+  /* 保证内容靠右 */
+  gap: 4px;
+  /* 控制 DatePicker 和 删除图标之间的间距 */
 }
 
 .custom-date-picker .ant-picker {
@@ -163,8 +165,10 @@
   font-size: 14px;
 
   /* 你可以自定义这些颜色 */
-  background-color: #ffffff; /* 背景色 */
-  color: #3a3a3a;               /* 字体颜色 */
+  background-color: #ffffff;
+  /* 背景色 */
+  color: #3a3a3a;
+  /* 字体颜色 */
 
   /* 可选：增加一些输入体验优化 */
   outline: none;

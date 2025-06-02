@@ -89,7 +89,7 @@ const TodoPage = () => {
 
       console.log("modifyTask response:", res);
 
-      if (res.code === 200) {
+      if (res.data.code === 200) {
         message.success("任务更新成功");
         setTasks((prev) =>
           prev.map((t) =>
@@ -150,7 +150,7 @@ const TodoPage = () => {
     }
   };
 
-   const handleCaseEdit = (reminderId, caseTitle) => {
+  const handleCaseEdit = (reminderId, caseTitle) => {
     setEditingCaseId(reminderId);
     setEditCaseValue(caseTitle);
   };
@@ -159,9 +159,9 @@ const TodoPage = () => {
     try {
       // 这里需要调用修改case名称的API
       // 暂时只更新本地状态
-      setTasks(prev => prev.map(task => 
-        task.reminderid === Number(reminderId) 
-          ? {...task, case: editCaseValue} 
+      setTasks(prev => prev.map(task =>
+        task.reminderid === Number(reminderId)
+          ? { ...task, case: editCaseValue }
           : task
       ));
       setEditingCaseId(null);
@@ -172,12 +172,12 @@ const TodoPage = () => {
   };
 
   const handleCheckboxChange = (task) => {
-  setTasks(prev => prev.map(t => 
-    t.reminderid === task.reminderid && t.taskid === task.taskid
-      ? {...t, completed: !t.completed} 
-      : t
-  ));
-};
+    setTasks(prev => prev.map(t =>
+      t.reminderid === task.reminderid && t.taskid === task.taskid
+        ? { ...t, completed: !t.completed }
+        : t
+    ));
+  };
 
   return (
     <Layout>
@@ -193,24 +193,24 @@ const TodoPage = () => {
             <div className="masonry-item" key={reminderId}>
               <Card
                 title={
-                editingCaseId === reminderId ? (
-                  <Input
-                    autoFocus
-                    value={editCaseValue}
-                    onChange={(e) => setEditCaseValue(e.target.value)}
-                    onBlur={() => saveCaseEdit(reminderId)}
-                    onPressEnter={() => saveCaseEdit(reminderId)}
-                    className="edit-case-input"
-                  />
-                ) : (
-                  <span 
-                    onDoubleClick={() => handleCaseEdit(reminderId, caseTitle)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    {caseTitle}
-                  </span>
-                )
-              }
+                  editingCaseId === reminderId ? (
+                    <Input
+                      autoFocus
+                      value={editCaseValue}
+                      onChange={(e) => setEditCaseValue(e.target.value)}
+                      onBlur={() => saveCaseEdit(reminderId)}
+                      onPressEnter={() => saveCaseEdit(reminderId)}
+                      className="edit-case-input"
+                    />
+                  ) : (
+                    <span
+                      onDoubleClick={() => handleCaseEdit(reminderId, caseTitle)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      {caseTitle}
+                    </span>
+                  )
+                }
                 style={{ marginBottom: "16px" }}
                 actions={[
                   <span key="edit" onClick={() => setEditingCardId(editingCardId === reminderId ? null : reminderId)}>
@@ -235,10 +235,10 @@ const TodoPage = () => {
                       <div className="task-row">
                         <div className="content-section">
                           <div className="checkbox-content">
-                             <Checkbox 
+                            <Checkbox
                               checked={task.completed}
                               onChange={() => handleCheckboxChange(task)}
-                              style={{ marginRight: 8 }} 
+                              style={{ marginRight: 8 }}
                             />
                             {editingId === taskUniqueId ? (
                               <Input
