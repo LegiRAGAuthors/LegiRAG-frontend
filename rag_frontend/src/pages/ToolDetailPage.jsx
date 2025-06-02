@@ -436,10 +436,19 @@ const ToolDetailPage = () => {
     };
 
     useEffect(() => {
+        const init = async () => {
+            setChatMessages([]);
+            try {
+                await fetchQuestions();       // 保证先完成
+                await getChatMessages();      // 再开始这个
+            } catch (err) {
+                console.error('初始化失败', err);
+            }
+        };
+
         const fetchQuestions = async () => {
             try {
                 const res = await createReport(typeid, null);
-
                 setQuestions(res.data.data || []);
             } catch (err) {
                 console.error('问卷加载失败', err);
@@ -447,31 +456,29 @@ const ToolDetailPage = () => {
                 setLoadingReport(false);
             }
         };
+
         const getChatMessages = async () => {
             try {
                 const response = await getSuggestQaPairs(typeid);
-                console.log(response.data)
                 const messages = response.data.map((item) => [
                     { sender: 'user', text: item.question },
                     {
                         sender: 'bot',
                         text: item.answer,
                         reference: item.reference,
-                        type: item.type,//0:报告；1：文字
+                        type: item.type,
                         create_at: item.create_at,
                         reportid: item.reportid,
-                        question: item.question,//==""且是最后一个text就要用动画，否则就是显示全部的text
+                        question: item.question,
                     },
-
                 ]).flat();
                 setChatMessages(messages);
-            } catch (error) { console.error("getSuggestQaPairs 调用失败：", error); }
+            } catch (error) {
+                console.error("getSuggestQaPairs 调用失败：", error);
+            }
         };
 
-        setChatMessages([]);
-        getChatMessages();
-
-        fetchQuestions();
+        init();
     }, [typeid]);
 
 
