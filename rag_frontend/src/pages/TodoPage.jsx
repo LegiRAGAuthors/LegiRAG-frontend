@@ -17,6 +17,8 @@ import {
   modifyTask ,
 } from "../api/api";
 
+import mockTodo from "../components/MockData"
+
 const { Header, Content } = Layout;
 
 const groupByReminderId = (data) => {
@@ -39,17 +41,23 @@ const TodoPage = () => {
   const [tasks, setTasks] = useState([]);
   const [editingCardId, setEditingCardId] = useState(null);
 
+  const [editingCaseId, setEditingCaseId] = useState(null);
+  const [editCaseValue, setEditCaseValue] = useState("");
+
   useEffect(() => {
     const fetchTasks = async () => {
       try {
+
+        // const res = mockTodo;
+        // setTasks(res)
         const res = await getAllTasks();
         console.log("getAllTasks response:", res);
-        if (res?.code === 401) {
+        if (res?.data?.code === 401) {
           message.error("登录已过期，请重新登录");
           return;
         }
-        if (res?.code === 200) {
-          setTasks(res.data);
+        if (res?.data?.code === 200) {
+          setTasks(res.data.data);
         }
       } catch (error) {
         console.error("获取任务失败:", error);
@@ -139,6 +147,35 @@ const TodoPage = () => {
     }
   };
 
+   const handleCaseEdit = (reminderId, caseTitle) => {
+    setEditingCaseId(reminderId);
+    setEditCaseValue(caseTitle);
+  };
+
+  const saveCaseEdit = async (reminderId) => {
+    try {
+      // 这里需要调用修改case名称的API
+      // 暂时只更新本地状态
+      setTasks(prev => prev.map(task => 
+        task.reminderid === Number(reminderId) 
+          ? {...task, case: editCaseValue} 
+          : task
+      ));
+      setEditingCaseId(null);
+      message.success("案例名称更新成功");
+    } catch (error) {
+      message.error("更新案例名称失败");
+    }
+  };
+
+  const handleCheckboxChange = (task) => {
+  setTasks(prev => prev.map(t => 
+    t.reminderid === task.reminderid && t.taskid === task.taskid
+      ? {...t, completed: !t.completed} 
+      : t
+  ));
+};
+
   return (
     <Layout>
       <Header className="custom-header">
@@ -152,7 +189,25 @@ const TodoPage = () => {
           {Object.entries(groupedData).map(([reminderId, { case: caseTitle, tasks: reminderTasks }]) => (
             <div className="masonry-item" key={reminderId}>
               <Card
-                title={caseTitle}
+                title={
+                editingCaseId === reminderId ? (
+                  <Input
+                    autoFocus
+                    value={editCaseValue}
+                    onChange={(e) => setEditCaseValue(e.target.value)}
+                    onBlur={() => saveCaseEdit(reminderId)}
+                    onPressEnter={() => saveCaseEdit(reminderId)}
+                    className="edit-case-input"
+                  />
+                ) : (
+                  <span 
+                    onDoubleClick={() => handleCaseEdit(reminderId, caseTitle)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    {caseTitle}
+                  </span>
+                )
+              }
                 style={{ marginBottom: "16px" }}
                 actions={[
                   <span key="edit" onClick={() => setEditingCardId(editingCardId === reminderId ? null : reminderId)}>
@@ -177,7 +232,11 @@ const TodoPage = () => {
                       <div className="task-row">
                         <div className="content-section">
                           <div className="checkbox-content">
-                            <Checkbox style={{ marginRight: 8 }} />
+                             <Checkbox 
+                              checked={task.completed}
+                              onChange={() => handleCheckboxChange(task)}
+                              style={{ marginRight: 8 }} 
+                            />
                             {editingId === taskUniqueId ? (
                               <Input
                                 autoFocus
@@ -190,6 +249,7 @@ const TodoPage = () => {
                             ) : (
                               <span
                                 className="content-text"
+                                style={{ textDecoration: task.completed ? 'line-through' : 'none' }}
                                 onDoubleClick={() => handleEdit(task)}
                                 title={task.content}
                               >
