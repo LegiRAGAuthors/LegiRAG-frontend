@@ -366,16 +366,16 @@ function ChatStartPage() {
     <div className={styles.layout}>
       <div className={styles.chat}>
         <div className={styles.chatList}>
-          {chatMessages.length > 0 ? (
+          {chatMessages.length > 0 && loading != true ? (
             <Bubble.List
               items={chatMessages.map((msg) => ({
                 content: msg.text,
                 type: msg.sender === 'user' ? 'user' : 'assistant',
-                typing: msg.text === '🤖 正在输入中...'
+                typing: msg.text === '🤖 正在思考中...'
                   ? { step: 5, interval: 100, suffix: <>💬</> }
                   : false,
                 classNames: {
-                  content: msg.text === '🤖 正在输入中...' ? styles.loadingMessage : '',
+                  content: msg.text === '🤖 正在思考中...' ? styles.loadingMessage : '',
                 },
                 footer:
                   msg.sender === 'bot' && msg.reference ? (

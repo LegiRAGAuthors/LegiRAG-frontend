@@ -30,6 +30,7 @@ import {
     DislikeOutlined,
     LikeOutlined,
     ReloadOutlined,
+    UserOutlined,
 
 } from '@ant-design/icons';
 import {
@@ -55,9 +56,47 @@ import {
     createReport,
     createReportFromChat,
     streamRagAnswer,
-    getSuggestQaPairs
+    getSuggestQaPairs,
+    downloadReport
 } from '../api/api';
+import { type } from '@testing-library/user-event/dist/cjs/utility/type.js';
+import create from '@ant-design/icons/lib/components/IconFont';
 
+import stylesAni from './AnimatedTypingText.module.css';
+const AnimatedTypingText = ({ text, speed = 50 }) => {
+    const [displayedText, setDisplayedText] = useState('');
+    const [isTypingDone, setIsTypingDone] = useState(false);
+    const timerRef = useRef(null);
+
+    useEffect(() => {
+        let index = 0;
+        setDisplayedText('');
+        setIsTypingDone(false);
+
+        timerRef.current = setInterval(() => {
+            setDisplayedText((prev) => {
+                const nextChar = text[index];
+                index++;
+                if (index >= text.length) {
+                    clearInterval(timerRef.current);
+                    setIsTypingDone(true);
+                }
+                return prev + nextChar;
+            });
+        }, speed);
+
+        return () => {
+            clearInterval(timerRef.current);
+        };
+    }, [text, speed]);
+
+    return (
+        <span className={stylesAni.noticeText}>
+            {displayedText}
+            {!isTypingDone && <span className="typingCursor">|</span>}
+        </span>
+    );
+};
 const useStyle = createStyles(({ token, css }) => {
     return {
         layout: css`
@@ -202,6 +241,77 @@ const useStyle = createStyles(({ token, css }) => {
     max-width: 600px !important; // ✅ 加个 max-width 避免撑满整个右边
     `,
 
+        customCard: css`
+      background: #fff7e6;
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 600px;
+
+      .cardHeader {
+        display: flex;
+        align-items: center;
+        font-weight: bold;
+        font-size: 16px;
+        color: #333;
+
+        img {
+          width: 24px;
+          height: 24px;
+          margin-right: 8px;
+        }
+      }
+
+      .cardContent {
+        margin-top: 8px;
+        font-size: 14px;
+        color: #555;
+      }
+
+      .cardFooter {
+        margin-top: 12px;
+        font-size: 14px;
+        color: #e09c41;
+        text-align: center;
+        font-weight: bold;
+      }
+    `,
+
+        animatedNotice: css`
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      animation: fadeInUp 0.5s ease-out;
+      max-width: 600px;
+
+      .avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+      }
+
+      .noticeText {
+        font-size: 14px;
+        color: #333;
+        line-height: 1.6;
+        background: #f9f9f9;
+        padding: 12px;
+        border-radius: 6px;
+        white-space: pre-wrap;
+      }
+
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    `,
     };
 });
 const { Title, Paragraph } = Typography;
@@ -249,6 +359,7 @@ const ToolDetailPage = () => {
     const [historyMessages, setHistoryMessages] = useState([]);
     const [userName] = useState(localStorage.getItem('username'));
     const [loading, setLoading] = useState(false);
+    const [loadingReport, setLoadingReport] = useState(false);
     const { token } = theme.useToken();
     const [rightSize, setRightSize] = useState(0); // 初始右侧为 0%
     const [isAnimating, setIsAnimating] = useState(true); // 动画进行中
@@ -258,7 +369,7 @@ const ToolDetailPage = () => {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [reportContent, setReportContent] = useState(null); // 初始为 null
     const [isGeneratingReport, setIsGeneratingReport] = useState(false);
-    const downloadReport = (content) => {
+    const download_report = (content) => {
         const blob = new Blob([content], { type: 'text/markdown;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -325,40 +436,49 @@ const ToolDetailPage = () => {
     };
 
     useEffect(() => {
+        const init = async () => {
+            setChatMessages([]);
+            try {
+                await fetchQuestions();       // 保证先完成
+                await getChatMessages();      // 再开始这个
+            } catch (err) {
+                console.error('初始化失败', err);
+            }
+        };
+
         const fetchQuestions = async () => {
             try {
                 const res = await createReport(typeid, null);
-
                 setQuestions(res.data.data || []);
             } catch (err) {
                 console.error('问卷加载失败', err);
             } finally {
-                setLoading(false);
+                setLoadingReport(false);
             }
         };
+
         const getChatMessages = async () => {
             try {
                 const response = await getSuggestQaPairs(typeid);
-                console.log(response.data)
-                console.log("hhhh")
-
                 const messages = response.data.map((item) => [
                     { sender: 'user', text: item.question },
                     {
                         sender: 'bot',
                         text: item.answer,
                         reference: item.reference,
+                        type: item.type,
+                        create_at: item.create_at,
+                        reportid: item.reportid,
+                        question: item.question,
                     },
-
                 ]).flat();
                 setChatMessages(messages);
-            } catch (error) { console.error("getSuggestQaPairs 调用失败：", error); }
+            } catch (error) {
+                console.error("getSuggestQaPairs 调用失败：", error);
+            }
         };
 
-        setChatMessages([]);
-        getChatMessages();
-
-        fetchQuestions();
+        init();
     }, [typeid]);
 
 
@@ -394,17 +514,6 @@ const ToolDetailPage = () => {
         fontSize: 18,
         color: token.colorText,
     };
-    React.useEffect(() => {
-        if (loading) {
-            const timer = setTimeout(() => {
-                setLoading(false);
-                console.log('Send message successfully!');
-            }, 2000);
-            return () => {
-                clearTimeout(timer);
-            };
-        }
-    }, [loading]);
 
     useEffect(() => {
         scrollToBottom();
@@ -412,45 +521,6 @@ const ToolDetailPage = () => {
 
 
     const MOCK_MODE = false; // 控制是否启用 mock 流式输出
-    useEffect(() => {
-        if (question && question.trim()) {
-            // 自动发送跳转时传入的问题
-            autoSendMessage(question);
-        }
-    }, [question]);
-
-    const autoSendMessage = async (q) => {
-        if (!q.trim()) return;
-        const userMessage = { sender: 'user', text: q };
-        setChatMessages((prev) => [...prev, userMessage]);
-
-        const typingMsg = { sender: 'bot', text: '🤖 正在输入中...' };
-        setChatMessages((prev) => [...prev, typingMsg]);
-
-        try {
-            await streamRagAnswer(typeid, q, (chunk) => {
-                setChatMessages((prev) => {
-                    const updated = [...prev];
-                    if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
-                        updated.pop();
-                    }
-                    if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
-                        updated.push({ sender: 'bot', text: '' });
-                    }
-                    updated[updated.length - 1].text += chunk;
-                    return [...updated];
-                });
-            });
-        } catch (error) {
-            Modal.error({
-                title: '自动发送失败',
-                content: error.response?.data?.message || error.message || '服务器错误',
-            });
-            setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在输入中...'));
-        }
-
-        setUserInput(''); // 清空 input
-    };
 
 
     const handleSendMessage = async () => {
@@ -459,7 +529,7 @@ const ToolDetailPage = () => {
         const userMessage = { sender: 'user', text: userInput };
         setChatMessages((prev) => [...prev, userMessage]);
 
-        const typingMsg = { sender: 'bot', text: '🤖 正在输入中...' };
+        const typingMsg = { sender: 'bot', text: '🤖 正在思考中...' };
         setChatMessages((prev) => [...prev, typingMsg]);
 
         if (MOCK_MODE) {
@@ -483,7 +553,7 @@ const ToolDetailPage = () => {
                     current += botText[i++];
                     setChatMessages((prev) => {
                         const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
                             updated.pop();
                         }
                         if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
@@ -512,30 +582,36 @@ const ToolDetailPage = () => {
 
         } else {
             try {
+                setUserInput('');
+                setLoading(true);
                 await streamRagAnswer(typeid, userInput, (chunk) => {
                     setChatMessages((prev) => {
                         const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在输入中...') {
+                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
                             updated.pop();
                         }
                         if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
                             updated.push({ sender: 'bot', text: '' });
                         }
                         updated[updated.length - 1].text += chunk;
+                        updated[updated.length - 1].type = 1;
+                        updated[updated.length - 1].question = userInput;
                         return [...updated];
                     });
                 });
+                setLoading(false);
                 console.log("here")
             } catch (error) {
                 Modal.error({
                     title: '发送失败',
                     content: error.response?.data?.message || error.message || '服务器错误',
                 });
-                setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在输入中...'));
+                setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在思考中...'));
+                setLoading(false);
             }
         }
 
-        setUserInput('');
+
     };
 
 
@@ -551,76 +627,131 @@ const ToolDetailPage = () => {
                     <div className={styles.chat}>
                         <Title level={4}>法律意见书</Title>
                         <label className={styles.chatName}>{description}</label>
-                        <div className={styles.chatList}>
-                            <Bubble.List
-                                items={chatMessages.map((msg) => ({
-                                    content: (
-                                        <div className={styles.markdownWrapper}>
-                                            <ReactMarkdown
-                                                children={msg.text}
-                                                remarkPlugins={[remarkGfm]}
-                                                rehypePlugins={[rehypeHighlight]}
-                                            />
-                                            {/* 📚 引用资料 */}
-                                            {/* <ReactMarkdown
-                                        children={msg.reference}
-                                        remarkPlugins={[remarkGfm]}
-                                        rehypePlugins={[rehypeHighlight]}
-                                    /> */}
-                                            {msg.reference && (
-                                                <div className={styles.referenceContainer}>
-                                                    {/* <h3 className={styles.referenceTitle}>参考内容：</h3> */}
-                                                    <ReactMarkdown
-                                                        children={"\n\n---\n### 参考内容：\n"}
-                                                        remarkPlugins={[remarkGfm]}
-                                                        rehypePlugins={[rehypeHighlight]}
-                                                    />
-                                                    <ReactMarkdown
-                                                        children={msg.reference}
-                                                        remarkPlugins={[remarkGfm]}
-                                                        rehypePlugins={[rehypeHighlight]}
+
+                        <Bubble.List
+                            items={chatMessages
+                                .map((msg, index) => {
+                                    // 过滤空消息：用户发送空字符串时不展示
+                                    if ((msg.sender === 'user' && msg.text === '') || (msg.sender === 'user' && msg.text === null)) return undefined;
+
+                                    const isLastBot =
+                                        msg.sender === 'bot' && index === chatMessages.length - 1;
+
+                                    const content = (() => {
+                                        if (msg.type === 0) {
+                                            return (
+                                                <div className={styles.customCard}>
+                                                    <div className="cardHeader">
+                                                        <img src="/src/assets/suggestioncard.png" alt="icon" />
+                                                        <span>{msg.text}</span>
+                                                    </div>
+
+                                                    <div className="cardFooter">
+                                                        <a
+                                                            href="#"
+                                                            onClick={async (e) => {
+                                                                e.preventDefault();
+                                                                try {
+                                                                    const res = await downloadReport(msg.reportid);
+                                                                    const url = window.URL.createObjectURL(new Blob([res.data]));
+                                                                    const link = document.createElement('a');
+                                                                    link.href = url;
+                                                                    link.setAttribute('download', `${msg.text}.pdf`);
+                                                                    document.body.appendChild(link);
+                                                                    link.click();
+                                                                    document.body.removeChild(link);
+                                                                    window.URL.revokeObjectURL(url);
+                                                                } catch (err) {
+                                                                    console.error('下载失败:', err);
+                                                                }
+                                                            }}
+                                                            style={{
+                                                                cursor: 'pointer',
+                                                                color: '#5C4033',
+                                                                textDecoration: 'underline',
+                                                                fontWeight: 'bold',
+                                                            }}
+                                                        >
+                                                            点击查看历史报告
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            );
+                                        }
+
+                                        if (msg.question === '' && isLastBot) {
+                                            return (
+                                                <div>
+                                                    <AnimatedTypingText
+                                                        text={"欢迎使用法律意见书，请在右侧按实填写您的情况，问题描述越准确，法律意见越全面越精确。咨询过程中我们将严格保障您的隐私安全，涉及到姓名、身份证号等个人信息时，您可以使用化名等代替。"}
+                                                        speed={50} // 每个字的间隔（ms），可调节快慢
                                                     />
                                                 </div>
-                                            )}
-                                        </div>
-                                    ),
-                                    type: msg.sender === 'user' ? 'user' : 'bot',
-                                    placement: msg.sender === 'user' ? 'end' : 'start',
-                                    typing: msg.text === '🤖 正在输入中...'
-                                        ? { step: 5, interval: 20, suffix: <>💗</> }
-                                        : false,
-                                    classNames: {
-                                        content:
-                                            msg.sender === 'user'
-                                                ? ''
-                                                : msg.text === '🤖 正在输入中...'
-                                                    ? styles.loadingMessage
-                                                    : styles.bubbleContent,
-                                    },
-                                    footer:
-                                        msg.sender === 'bot' ? (
-                                            <>
-                                                {/* ✨ 机器人 footer 操作区 */}
-                                                <div className={styles.botActions}>
-                                                    <Button type="text" size="small" icon={<ReloadOutlined />} />
-                                                    <Button type="text" size="small" icon={<CopyOutlined />} />
-                                                    <Button type="text" size="small" icon={<LikeOutlined />} />
-                                                    <Button type="text" size="small" icon={<DislikeOutlined />} />
-                                                </div>
-                                            </>
-                                        ) : undefined,
-                                }))}
-                                style={{ height: '100%' }}
-                                roles={{
-                                    user: { placement: 'end' },
-                                    bot: {
-                                        placement: 'start',
-                                        loadingRender: () => <Spin size="small" />,
-                                    },
-                                }}
-                            />
-                            <div ref={messagesEndRef} />
-                        </div>
+                                            );
+                                        }
+
+
+                                        return (
+                                            <div className={styles.markdownWrapper}>
+                                                <ReactMarkdown
+                                                    children={msg.text}
+                                                    remarkPlugins={[remarkGfm]}
+                                                    rehypePlugins={[rehypeHighlight]}
+                                                />
+                                                {msg.reference && (
+                                                    <div className={styles.referenceContainer}>
+                                                        <ReactMarkdown
+                                                            children={'\n\n---\n### 参考内容：\n'}
+                                                            remarkPlugins={[remarkGfm]}
+                                                            rehypePlugins={[rehypeHighlight]}
+                                                        />
+                                                        <ReactMarkdown
+                                                            children={msg.reference}
+                                                            remarkPlugins={[remarkGfm]}
+                                                            rehypePlugins={[rehypeHighlight]}
+                                                        />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })();
+
+                                    return {
+                                        key: msg.id || index, // 避免 Bubble.List 报错 key 读取失败
+                                        content,
+                                        avatar: msg.sender === 'bot' ? { src: '/logo2.png' } : undefined,
+                                        type: msg.sender === 'user' ? 'user' : 'bot',
+                                        placement: msg.sender === 'user' ? 'end' : 'start',
+                                        typing:
+                                            msg.text === '🤖 正在思考中...'
+                                                ? { step: 5, interval: 20, suffix: <>💗</> }
+                                                : false,
+                                        classNames: {
+                                            content:
+                                                msg.sender === 'user'
+                                                    ? ''
+                                                    : msg.text === '🤖 正在思考中...'
+                                                        ? styles.loadingMessage
+                                                        : styles.bubbleContent,
+                                        },
+                                        header: <div className={styles.timestamp}>{msg.create_at}</div>,
+                                    };
+                                })
+                                .filter(Boolean) // 去除 undefined，防止 key 报错
+                            }
+                            style={{ height: '100%' }}
+                            roles={{
+                                user: {
+                                    placement: 'end',
+                                },
+                                bot: {
+                                    placement: 'start',
+                                    loadingRender: () => <Spin size="small" />,
+                                },
+                            }}
+                        />
+
+
                         <Sender
                             className={styles.sender}
                             value={userInput}
@@ -628,29 +759,24 @@ const ToolDetailPage = () => {
                             autoSize={{ minRows: 2, maxRows: 6 }}
                             placeholder="Press Enter to send message"
                             onSubmit={() => {
-                                handleSendMessage();
                                 setLoading(true);
+                                handleSendMessage();
+
                             }}
                             onCancel={() => {
                                 setLoading(false);
                             }}
-                            actions={false} // 不使用默认 actions，完全自定义 footer
+                            actions={false}
                             footer={({ components }) => {
-                                const { SendButton, LoadingButton, SpeechButton } = components;
+                                const { SendButton, LoadingButton } = components;
                                 return (
                                     <Flex justify="space-between" align="center">
-                                        {/* 🌟 左侧按钮组 */}
                                         <Flex gap="small" align="center">
                                             <Button style={iconStyle} type="text" />
                                             <Divider type="vertical" />
-
                                             <Divider type="vertical" />
-
                                         </Flex>
-
-                                        {/* 🌟 右侧操作按钮 */}
                                         <Flex align="center">
-
                                             {loading ? (
                                                 <LoadingButton type="default" />
                                             ) : (
@@ -663,6 +789,7 @@ const ToolDetailPage = () => {
                         />
                     </div>
                 </Splitter.Panel>
+
 
                 {/* 右侧问答区域 */}
                 <Splitter.Panel
@@ -682,7 +809,7 @@ const ToolDetailPage = () => {
                             <>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                     <Title level={5}>法律意见书报告</Title>
-                                    <Button type="primary" onClick={() => downloadReport(reportContent)}>
+                                    <Button type="primary" onClick={() => download_report(reportContent)}>
                                         保存报告
                                     </Button>
                                 </div>
@@ -714,7 +841,7 @@ const ToolDetailPage = () => {
                                     请按提示耐心填写您的情况，问题描述越准确，法律意见越全面精准...
                                 </Paragraph>
 
-                                {loading ? (
+                                {loadingReport ? (
                                     <Spin style={{ margin: 32 }} />
                                 ) : (
                                     questions.map((q, idx) => {

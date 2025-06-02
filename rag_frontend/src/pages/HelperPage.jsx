@@ -194,18 +194,6 @@ function HelperPage() {
         fontSize: 18,
         color: token.colorText,
     };
-    React.useEffect(() => {
-        if (loading) {
-            const timer = setTimeout(() => {
-                setLoading(false);
-                setValue('');
-                console.log('Send message successfully!');
-            }, 2000);
-            return () => {
-                clearTimeout(timer);
-            };
-        }
-    }, [loading]);
 
     useEffect(() => {
         scrollToBottom();
@@ -216,6 +204,7 @@ function HelperPage() {
             try {
                 const response = await getReminderChats();
                 setHistoryMessages(response.data);
+                console.log(response.data);
             } catch (error) {
                 const errorMsg = error.response?.data?.message || error.message;
                 Modal.error({
@@ -466,7 +455,7 @@ function HelperPage() {
                                                 </span>
                                             )
                                         }
-                                        description={item.createtime ? item.createtime : "mode time"}
+                                        description={item.created_at ? item.created_at : "mode time"}
                                     />
                                     <Dropdown menu={{ items: getMenuItems(item) }} trigger={['click']} >
                                         <a onClick={e => e.preventDefault()}>

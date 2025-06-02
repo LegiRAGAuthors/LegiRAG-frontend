@@ -7,6 +7,7 @@ import HelperPage from './pages/HelperPage';
 import HelperDetailPage from './pages/HelperDetailPage';
 import ToolPage from './pages/ToolPage';
 import ToolDetailPage from './pages/ToolDetailPage';
+import TestToolDetailPage from './pages/testtoolPage';
 import TodoPage from './pages/TodoPage';
 import KnowledgeChoosePage from './pages/KnowledgeChoosePage';
 import KnowledgeManagementPage from './pages/KnowledgeManagementPage';
@@ -32,6 +33,7 @@ function App() {
           <Route path="/helper/:chatid" element={<HelperDetailPage />} />
           <Route path="/tool" element={<ToolPage />} />
           <Route path="/tool/:typeid" element={<ToolDetailPage />} />
+          <Route path="/testtool/:typeid" element={<TestToolDetailPage />} />
           <Route path="/todos" element={<TodoPage />} />
           <Route path="/knowledge" element={<KnowledgeChoosePage />} />
           <Route path="/knowledge/:typeid" element={<KnowledgeManagementPage />} />
