@@ -295,8 +295,7 @@ const SidebarLayout = () => {
             <div className={styles.sider}>
                 <div className={styles.logo}>
                     <img
-                        src="/logo.png"
-                        width={24}
+                        src="/logo2.png"
                         height={24}
                         alt="logo"
                         draggable={false}
