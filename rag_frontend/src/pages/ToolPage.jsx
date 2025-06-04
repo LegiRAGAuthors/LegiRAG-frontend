@@ -361,7 +361,11 @@ function ToolPage() {
                                                 </span>
                                             )
                                         }
-                                        description={item.createtime ? item.createtime : "mode time"}
+                                        description={
+                                            item.createtime
+                                                ? new Date(item.createtime + 'Z').toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
+                                                : 'mode time'
+                                        }
                                     />
                                 </List.Item>
 

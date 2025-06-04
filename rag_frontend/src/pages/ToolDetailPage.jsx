@@ -12,7 +12,7 @@ var __rest =
         return t;
     };
 import { Document, Packer, Paragraph as DocParagraph, TextRun } from 'docx';
-
+import { marked } from 'marked';
 import { saveAs } from 'file-saver';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
@@ -857,13 +857,50 @@ const ToolDetailPage = () => {
                                                             e.preventDefault();
                                                             try {
                                                                 const res = await getCasesDetail('law_templates', c.id);
-                                                                console.log('响应数据：', res.data);
                                                                 const { filename, content } = res.data[0]?.payload || {};
-                                                                downloadDocx(filename, content);
+                                                                console.log(content);
+                                                                const htmlContent = marked(content);
+                                                                const htmlTemplate = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+          <meta charset="utf-8">
+          <title>案例预览</title>
+          <style>
+              body {
+                  font-family: Arial, sans-serif;
+                  margin: 2em;
+                  line-height: 1.6;
+              }
+              h2 {
+                  color: #333;
+              }
+          </style>
+      </head>
+      <body>
+      ${htmlContent}
+      </body>
+      </html>
+    `;
+
+                                                                const blob = new Blob([htmlTemplate], { type: 'text/html' });
+                                                                const url = URL.createObjectURL(blob);
+
+                                                                // 打开新窗口预览
+                                                                window.open(url, '_blank');
+
+                                                                // 如果要下载，可以用 a 标签模拟点击：
+                                                                // const a = document.createElement('a');
+                                                                // a.href = url;
+                                                                // a.download = filename.endsWith('.html') ? filename : `${filename}.html`;
+                                                                // a.click();
+                                                                // URL.revokeObjectURL(url);
+
                                                             } catch (err) {
-                                                                console.error('下载失败:', err);
+                                                                console.error('预览失败:', err);
                                                             }
                                                         }}
+
                                                     >
                                                         <b>{c.title}</b>
                                                     </a>

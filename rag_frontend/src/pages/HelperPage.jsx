@@ -455,7 +455,11 @@ function HelperPage() {
                                                 </span>
                                             )
                                         }
-                                        description={item.created_at ? item.created_at : "mode time"}
+                                        description={
+                                            item.created_at
+                                                ? new Date(item.created_at + 'Z').toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
+                                                : 'mode time'
+                                        }
                                     />
                                     <Dropdown menu={{ items: getMenuItems(item) }} trigger={['click']} >
                                         <a onClick={e => e.preventDefault()}>

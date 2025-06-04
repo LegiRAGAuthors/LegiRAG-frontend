@@ -389,7 +389,8 @@ function ChatPage() {
                     },
 
                 ]).flat();
-                setChatMessages(messages);
+                if (messages.length > 0)
+                    setChatMessages(messages);
             } catch (error) { }
         };
 
@@ -425,7 +426,8 @@ function ChatPage() {
                 setChatMessages((prev) => {
                     const updated = [...prev];
                     if (updated.length > 0 && updated[updated.length - 1].text === '正在思考中...') {
-                        updated.pop();
+                        updated[updated.length - 1].text = chunk;
+                        return [...updated];
                     }
                     if (updated.length === 0) {
                         updated.push({ sender: 'user', text: q });

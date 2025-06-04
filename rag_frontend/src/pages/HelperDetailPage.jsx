@@ -304,14 +304,14 @@ function HelperDetailPage() {
                     { sender: 'bot', text: item.answer, reference: item.reference },
                 ]).flat();
                 console.log(messages)
-                setChatMessages(messages);
+                if (messages.length > 0)
+                    setChatMessages(messages);
             } catch (error) {
                 console.error('Error fetching chat details:', error);
             }
         };
 
         // 先清空聊天消息
-        setChatMessages([]);
 
         // 获取历史聊天记录
         getHistoryChats();
@@ -341,7 +341,8 @@ function HelperDetailPage() {
                 setChatMessages((prev) => {
                     const updated = [...prev];
                     if (updated.length > 0 && updated[updated.length - 1].text === '正在思考中...') {
-                        updated.pop();
+                        updated[updated.length - 1].text = chunk;
+                        return [...updated];
                     }
                     if (updated.length === 0) {
                         updated.push({ sender: 'user', text: q });
@@ -572,6 +573,7 @@ function HelperDetailPage() {
                 onSubmit={() => {
                     setLoading(true);
                     handleSendMessage();
+
                 }}
                 onCancel={() => {
                     setLoading(false);
