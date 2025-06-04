@@ -27,6 +27,7 @@ const LoginForm = ({ onSuccess }) => {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
       });
 
+
       // localStorage.setItem('token', '123456');
       // localStorage.setItem('username','username');
       // onSuccess();
@@ -34,7 +35,9 @@ const LoginForm = ({ onSuccess }) => {
 
 
       if (response.data.access_token) {
+        // console.log(response.data);
         localStorage.setItem('token', response.data.access_token);
+        localStorage.setItem('usertype', response.data.usertype);
         localStorage.setItem('username', values.username);
         message.success(values.username + ' 登录成功');
         onSuccess();

@@ -223,69 +223,6 @@ const useStyle = createStyles(({ token, css }) => {
 
     };
 });
-const HOT_TOPICS = {
-    key: '1',
-    label: 'Hot Topics',
-    children: [
-        {
-            key: '1-1',
-            description: 'What has Ant Design X upgraded?',
-            icon: <span style={{ color: '#f93a4a', fontWeight: 700 }}>1</span>,
-        },
-        {
-            key: '1-2',
-            description: 'New AGI Hybrid Interface',
-            icon: <span style={{ color: '#ff6565', fontWeight: 700 }}>2</span>,
-        },
-        {
-            key: '1-3',
-            description: 'What components are in Ant Design X?',
-            icon: <span style={{ color: '#ff8f1f', fontWeight: 700 }}>3</span>,
-        },
-        {
-            key: '1-4',
-            description: 'Come and discover the new design paradigm of the AI era.',
-            icon: <span style={{ color: '#00000040', fontWeight: 700 }}>4</span>,
-        },
-        {
-            key: '1-5',
-            description: 'How to quickly install and import components?',
-            icon: <span style={{ color: '#00000040', fontWeight: 700 }}>5</span>,
-        },
-    ],
-};
-
-const DESIGN_GUIDE = {
-    key: '2',
-    label: 'Design Guide',
-    children: [
-        {
-            key: '2-1',
-            icon: <HeartOutlined />,
-            label: 'Intention',
-            description: 'AI understands user needs and provides solutions.',
-        },
-        {
-            key: '2-2',
-            icon: <SmileOutlined />,
-            label: 'Role',
-            description: "AI's public persona and image",
-        },
-        {
-            key: '2-3',
-            icon: <CommentOutlined />,
-            label: 'Chat',
-            description: 'How AI Can Express Itself in a Way Users Understand',
-        },
-        {
-            key: '2-4',
-            icon: <PaperClipOutlined />,
-            label: 'Interface',
-            description: 'AI balances "chat" & "do" behaviors.',
-        },
-    ],
-};
-
 
 function HelperDetailPage() {
     const { styles } = useStyle();
@@ -387,18 +324,18 @@ function HelperDetailPage() {
     useEffect(() => {
         if (question && question.trim()) {
             // 自动发送跳转时传入的问题
+            setLoading(true);
             autoSendMessage(question);
         }
     }, [question]);
 
     const autoSendMessage = async (q) => {
         if (!q.trim()) return;
-        const userMessage = { sender: 'user', text: q };
-        setChatMessages((prev) => [...prev, userMessage]);
-
-        const typingMsg = { sender: 'bot', text: '正在思考中...' };
-        setChatMessages((prev) => [...prev, typingMsg]);
-
+        setChatMessages((prev) => [
+            ...prev,
+            { sender: 'user', text: q },
+            { sender: 'bot', text: '正在思考中...' }
+        ]);
         try {
             await streamReminderMessage(chatid, q, (chunk) => {
                 setChatMessages((prev) => {
@@ -525,96 +462,101 @@ function HelperDetailPage() {
         <div className={styles.chat}>
             <label className={styles.chatName}>{description}</label>
             <div className={styles.chatList}>
+                {loading == true || chatMessages.length > 0 ? (
+                    <Bubble.List
+                        items={chatMessages.map((msg, index) => {
+                            const contentRef = React.createRef(); // 每条消息一个 ref
 
-                <Bubble.List
-                    items={chatMessages.map((msg, index) => {
-                        const contentRef = React.createRef(); // 每条消息一个 ref
+                            const handleCopy = () => {
+                                const text = contentRef.current?.innerText || msg.text || '';
+                                navigator.clipboard.writeText(text).then(() => {
+                                    message.success('复制成功');
+                                });
+                            };
 
-                        const handleCopy = () => {
-                            const text = contentRef.current?.innerText || msg.text || '';
-                            navigator.clipboard.writeText(text).then(() => {
-                                message.success('复制成功');
-                            });
-                        };
-
-                        return {
-                            content: (
-                                <div className={styles.markdownWrapper}>
-                                    <div className={msg.sender === 'user' ? styles.markdownWrapperForUser : styles.markdownWrapperForBot}>
-                                        <div
-                                            className={msg.sender === 'user' ? styles.bubbleForUser : styles.bubbleForBot}
-                                            ref={msg.sender === 'bot' ? contentRef : null} // ⬅️ 给 bot 内容挂 ref
-                                        >
-                                            <ReactMarkdown
-                                                children={msg.text}
-                                                remarkPlugins={[remarkGfm]}
-                                                rehypePlugins={[rehypeHighlight]}
-                                            />
-                                            {msg.reference && (
-                                                <div className={styles.referenceContainer}>
-                                                    <ReactMarkdown
-                                                        children={'\n\n---\n### 参考内容：\n'}
-                                                        remarkPlugins={[remarkGfm]}
-                                                        rehypePlugins={[rehypeHighlight]}
-                                                    />
-                                                    <div>
+                            return {
+                                content: (
+                                    <div className={styles.markdownWrapper}>
+                                        <div className={msg.sender === 'user' ? styles.markdownWrapperForUser : styles.markdownWrapperForBot}>
+                                            <div
+                                                className={msg.sender === 'user' ? styles.bubbleForUser : styles.bubbleForBot}
+                                                ref={msg.sender === 'bot' ? contentRef : null} // ⬅️ 给 bot 内容挂 ref
+                                            >
+                                                <ReactMarkdown
+                                                    children={msg.text}
+                                                    remarkPlugins={[remarkGfm]}
+                                                    rehypePlugins={[rehypeHighlight]}
+                                                />
+                                                {msg.reference && (
+                                                    <div className={styles.referenceContainer}>
                                                         <ReactMarkdown
-                                                            children={msg.reference}
+                                                            children={'\n\n---\n### 参考内容：\n'}
                                                             remarkPlugins={[remarkGfm]}
                                                             rehypePlugins={[rehypeHighlight]}
                                                         />
+                                                        <div>
+                                                            <ReactMarkdown
+                                                                children={msg.reference}
+                                                                remarkPlugins={[remarkGfm]}
+                                                                rehypePlugins={[rehypeHighlight]}
+                                                            />
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            )}
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            ),
-                            type: msg.sender === 'user' ? 'user' : 'bot',
-                            placement: msg.sender === 'user' ? 'end' : 'center',
-                            typing: msg.text === '正在思考中...' ? { step: 5, interval: 20, suffix: <>💗</> } : false,
-                            classNames: {
-                                content: msg.sender === 'user'
-                                    ? styles.bubbleContent
-                                    : msg.text === '正在思考中...'
-                                        ? styles.loadingMessage
-                                        : styles.bubbleContent,
+                                ),
+                                type: msg.sender === 'user' ? 'user' : 'bot',
+                                placement: msg.sender === 'user' ? 'end' : 'center',
+                                typing: msg.text === '正在思考中...' ? { step: 5, interval: 20, suffix: <>💗</> } : false,
+                                classNames: {
+                                    content: msg.sender === 'user'
+                                        ? styles.bubbleContent
+                                        : msg.text === '正在思考中...'
+                                            ? styles.loadingMessage
+                                            : styles.bubbleContent,
+                                },
+                                footer:
+                                    msg.sender === 'bot' ? (
+                                        <div className={styles.botActions}>
+                                            <Button
+                                                type="text"
+                                                size="small"
+                                                icon={<CopyOutlined style={{ fontSize: '18px' }} />} // 图标变大
+                                                onClick={handleCopy}
+                                                style={{
+                                                    marginLeft: '20px', // 向右对齐
+                                                    fontSize: '16px', // 按钮字体也变大
+                                                }}
+                                            />
+
+                                        </div>
+                                    ) : undefined,
+                                key: msg.id || index,
+                            };
+                        })}
+
+                        style={{
+                            width: '100%',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center', // 居中气泡容器
+                            padding: '24px 0'
+                        }}
+                        roles={{
+                            user: { placement: 'end' },
+                            bot: {
+                                placement: 'start',
+                                loadingRender: () => <Spin size="small" />,
                             },
-                            footer:
-                                msg.sender === 'bot' ? (
-                                    <div className={styles.botActions}>
-                                        <Button
-                                            type="text"
-                                            size="small"
-                                            icon={<CopyOutlined style={{ fontSize: '18px' }} />} // 图标变大
-                                            onClick={handleCopy}
-                                            style={{
-                                                marginLeft: '12px', // 向右对齐
-                                                fontSize: '16px', // 按钮字体也变大
-                                            }}
-                                        />
+                        }}
+                    />
+                ) : (
+                    <Space direction="vertical" size={16} className={styles.placeholder}>
 
-                                    </div>
-                                ) : undefined,
-                            key: msg.id || index,
-                        };
-                    })}
-                    style={{
-                        width: '100%',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center', // 居中气泡容器
-                        padding: '24px 0'
-                    }}
-                    roles={{
-                        user: { placement: 'end' },
-                        bot: {
-                            placement: 'start',
-                            loadingRender: () => <Spin size="small" />,
-                        },
-                    }}
-                />
-
+                    </Space>
+                )}
 
                 <div ref={messagesEndRef} />
             </div>

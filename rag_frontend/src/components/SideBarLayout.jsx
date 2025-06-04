@@ -124,6 +124,7 @@ const SidebarLayout = () => {
     const selectedKey = location.pathname.startsWith('/tool') ? '/tool'
         : location.pathname.startsWith('/helper') ? '/helper'
             : '';
+    const usertype = localStorage.getItem('usertype');
     const handleMenuClick = (e) => {
         // 根据 key 进行路由跳转
         if (e.key === '/tool') {
@@ -262,32 +263,42 @@ const SidebarLayout = () => {
             navigate('/');
         }
     };
+
+
     const items = [
         {
-            key: 'setting', label: (
+            key: 'setting',
+            label: (
                 <Space>
                     <FileTextOutlined />
                     待办列表
                 </Space>
             ),
         },
+        // 仅在 usertype 为 "1" 时添加管理项
+        ...(usertype == '1'
+            ? [{
+                key: 'manage',
+                label: (
+                    <Space>
+                        <UserOutlined />
+                        管理知识库
+                    </Space>
+                )
+            }]
+            : []),
         {
-            key: 'manage', label: (
-                <Space>
-                    <UserOutlined />
-                    管理知识库
-                </Space>
-            )
-        },
-        {
-            key: 'logout', label: (
+            key: 'logout',
+            label: (
                 <Space>
                     <LogoutOutlined />
                     登出
                 </Space>
-            ), danger: true
+            ),
+            danger: true,
         },
     ];
+
 
 
     return (
@@ -300,7 +311,7 @@ const SidebarLayout = () => {
                         alt="logo"
                         draggable={false}
                     />
-                    <span>Chat App</span>
+                    <span>LegiRAG 法宝</span>
                 </div>
 
                 {/* 中间内容撑满 */}

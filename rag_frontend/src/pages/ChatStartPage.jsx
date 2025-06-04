@@ -191,63 +191,62 @@ const useStyle = createStyles(({ token, css }) => {
 
 const HOT_TOPICS = {
   key: '1',
-  label: 'Hot Topics',
+  label: '热门话题',
   children: [
     {
       key: '1-1',
-      description: 'What has Ant Design X upgraded?',
+      description: '房东拒绝退还押金怎么办？',
       icon: <span style={{ color: '#f93a4a', fontWeight: 700 }}>1</span>,
     },
     {
       key: '1-2',
-      description: 'New AGI Hybrid Interface',
+      description: '身份被冒用实施诈骗怎么办？',
       icon: <span style={{ color: '#ff6565', fontWeight: 700 }}>2</span>,
     },
     {
       key: '1-3',
-      description: 'What components are in Ant Design X?',
+      description: '邻居在门口安装摄像头怎么办？',
       icon: <span style={{ color: '#ff8f1f', fontWeight: 700 }}>3</span>,
     },
     {
       key: '1-4',
-      description: 'Come and discover the new design paradigm of the AI era.',
+      description: '如何收集并提交隐私侵权证据？',
       icon: <span style={{ color: '#00000040', fontWeight: 700 }}>4</span>,
     },
     {
       key: '1-5',
-      description: 'How to quickly install and import components?',
+      description: '如何合法化解校园冲突？',
       icon: <span style={{ color: '#00000040', fontWeight: 700 }}>5</span>,
     },
   ],
 };
-
 const DESIGN_GUIDE = {
   key: '2',
-  label: 'Design Guide',
+  label: '用户指南',
   children: [
     {
-      key: '2-1',
+      key: '2-3',
       icon: <HeartOutlined />,
-      label: 'Intention',
-      description: 'AI understands user needs and provides solutions.',
+      label: '法律工具',
+      description: '回答问题即可生成法律意见书。',
     },
     {
       key: '2-2',
       icon: <SmileOutlined />,
-      label: 'Role',
-      description: "AI's public persona and image",
+      label: '法律助手',
+      description: '一键生成清晰的待办清单！',
     },
     {
-      key: '2-3',
+      key: '2-1',
       icon: <CommentOutlined />,
-      label: 'Chat',
-      description: 'How AI Can Express Itself in a Way Users Understand',
+      label: '聊天',
+      description: '有问题？直接在对话框提问吧！',
     },
     {
       key: '2-4',
       icon: <PaperClipOutlined />,
-      label: 'Interface',
-      description: 'AI balances "chat" & "do" behaviors.',
+      label: '摘要',
+      description: '一键生成案件摘要，轻松方便~',
     },
   ],
 };
@@ -402,9 +401,9 @@ function ChatStartPage() {
             <Space direction="vertical" size={16} className={styles.placeholder}>
               <Welcome
                 variant="borderless"
-                icon="https://mdn.alipayobjects.com/huamei_iwk9zp/afts/img/A*s5sNRo5LjfQAAAAAAAAAAAAADgCCAQ/fmt.webp"
+                icon=<img src="/logo2.png" alt="logo" />
                 title="Hello, 欢迎使用您的“法宝”小助手"
-                description="Base on Ant Design, AGI product interface solution, create a better intelligent vision~"
+                description="一个智能法律工具 —— 为您生成法律意见书、待办事项与案件摘要。"
                 extra={
                   <Space>
                     <Button icon={<ShareAltOutlined />} />
@@ -422,6 +421,7 @@ function ChatStartPage() {
                       backgroundImage: 'linear-gradient(123deg, #e5f4ff 0%, #efe7ff 100%)',
                       borderRadius: 12,
                       border: 'none',
+                      width: 450,
                     },
                     subItem: { padding: 0, background: 'transparent' },
                   }}
@@ -439,6 +439,7 @@ function ChatStartPage() {
                       backgroundImage: 'linear-gradient(123deg, #e5f4ff 0%, #efe7ff 100%)',
                       borderRadius: 12,
                       border: 'none',
+                      width: 450,
                     },
                     subItem: { background: '#ffffffa6' },
                   }}
