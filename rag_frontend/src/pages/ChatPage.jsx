@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useParams } from 'react-router-dom';
 import rehypeHighlight from 'rehype-highlight';
+
 import { ApiOutlined, LinkOutlined, SearchOutlined } from '@ant-design/icons';
 import {
     AppstoreAddOutlined,
@@ -30,6 +31,7 @@ import {
     SmileOutlined,
     StopOutlined,
     ContainerOutlined,
+    LoadingOutlined
 } from '@ant-design/icons';
 import {
     Attachments,
@@ -414,14 +416,14 @@ function ChatPage() {
         setChatMessages((prev) => [
             ...prev,
             { sender: 'user', text: q },
-            { sender: 'bot', text: '🤖 正在思考中...' }
+            { sender: 'bot', text: '正在思考中...' }
         ]);
 
         try {
             await streamMessage(chatid, q, (chunk) => {
                 setChatMessages((prev) => {
                     const updated = [...prev];
-                    if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
+                    if (updated.length > 0 && updated[updated.length - 1].text === '正在思考中...') {
                         updated.pop();
                     }
                     if (updated.length === 0) {
@@ -440,7 +442,7 @@ function ChatPage() {
                 title: '自动发送失败',
                 content: error.response?.data?.message || error.message || '服务器错误',
             });
-            setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在思考中...'));
+            setChatMessages((prev) => prev.filter((m) => m.text !== '正在思考中...'));
             setLoading(false);
         }
     };
@@ -453,7 +455,7 @@ function ChatPage() {
         const userMessage = { sender: 'user', text: messageText };
         setChatMessages((prev) => [...prev, userMessage]);
 
-        const typingMsg = { sender: 'bot', text: '🤖 正在思考中...' };
+        const typingMsg = { sender: 'bot', text: '正在思考中...' };
         setChatMessages((prev) => [...prev, typingMsg]);
 
         if (MOCK_MODE) {
@@ -464,7 +466,7 @@ function ChatPage() {
                 await streamMessage(id, messageText, (chunk) => {
                     setChatMessages((prev) => {
                         const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
+                        if (updated.length > 0 && updated[updated.length - 1].text === '正在思考中...') {
                             updated.pop();
                         }
                         if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
@@ -479,7 +481,7 @@ function ChatPage() {
                     title: '发送失败',
                     content: error.response?.data?.message || error.message || '服务器错误',
                 });
-                setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在思考中...'));
+                setChatMessages((prev) => prev.filter((m) => m.text !== '正在思考中...'));
             } finally {
                 setLoading(false);
             }
@@ -538,11 +540,11 @@ function ChatPage() {
                                 ),
                                 type: msg.sender === 'user' ? 'user' : 'bot',
                                 placement: msg.sender === 'user' ? 'end' : 'center',
-                                typing: msg.text === '🤖 正在思考中...' ? { step: 5, interval: 20, suffix: <>💗</> } : false,
+                                typing: msg.text === '正在思考中...' ? { step: 5, interval: 20, suffix: <>💗</> } : false,
                                 classNames: {
                                     content: msg.sender === 'user'
                                         ? styles.bubbleContent
-                                        : msg.text === '🤖 正在思考中...'
+                                        : msg.text === '正在思考中...'
                                             ? styles.loadingMessage
                                             : styles.bubbleContent,
                                 },
@@ -555,7 +557,7 @@ function ChatPage() {
                                                 icon={<CopyOutlined style={{ fontSize: '18px' }} />} // 图标变大
                                                 onClick={handleCopy}
                                                 style={{
-                                                    marginLeft: '30px', // 向右对齐
+                                                    marginLeft: '20px', // 向右对齐
                                                     fontSize: '16px', // 按钮字体也变大
                                                 }}
                                             />

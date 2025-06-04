@@ -11,7 +11,9 @@ var __rest =
             }
         return t;
     };
+import { Document, Packer, Paragraph as DocParagraph, TextRun } from 'docx';
 
+import { saveAs } from 'file-saver';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import { Input, Button, message, Modal, Dropdown, Menu, Avatar, Flex, List, Space, Spin, Divider, Switch, theme, Typography, Splitter, Card, Radio, Form, Progress, Select } from 'antd';
@@ -57,7 +59,8 @@ import {
     createReportFromChat,
     streamRagAnswer,
     getSuggestQaPairs,
-    downloadReport
+    downloadReport,
+    getCasesDetail
 } from '../api/api';
 import { type } from '@testing-library/user-event/dist/cjs/utility/type.js';
 import create from '@ant-design/icons/lib/components/IconFont';
@@ -314,6 +317,7 @@ const useStyle = createStyles(({ token, css }) => {
     `,
     };
 });
+
 const { Title, Paragraph } = Typography;
 
 const Desc = props => (
@@ -368,6 +372,7 @@ const ToolDetailPage = () => {
 
     const [currentIndex, setCurrentIndex] = useState(0);
     const [reportContent, setReportContent] = useState(null); // 初始为 null
+    const [cases, setCases] = useState([]);
     const [isGeneratingReport, setIsGeneratingReport] = useState(false);
     const download_report = (content) => {
         const blob = new Blob([content], { type: 'text/markdown;charset=utf-8;' });
@@ -414,8 +419,9 @@ const ToolDetailPage = () => {
                 const res = await createReportFromChat(typeid, items);
                 console.log(res.data.data)
 
-                if (res.data?.data?.content) {
+                if (res.data?.data) {
                     setReportContent(res.data.data.content); // 显示内容
+                    setCases(res.data.data.cases);
                     setIsGeneratingReport(false); // 回退状态
                 } else {
                     message.error('报告生成失败，请稍后再试');
@@ -529,7 +535,7 @@ const ToolDetailPage = () => {
         const userMessage = { sender: 'user', text: userInput };
         setChatMessages((prev) => [...prev, userMessage]);
 
-        const typingMsg = { sender: 'bot', text: '🤖 正在思考中...' };
+        const typingMsg = { sender: 'bot', text: '正在思考中...' };
         setChatMessages((prev) => [...prev, typingMsg]);
 
         if (MOCK_MODE) {
@@ -553,7 +559,7 @@ const ToolDetailPage = () => {
                     current += botText[i++];
                     setChatMessages((prev) => {
                         const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
+                        if (updated.length > 0 && updated[updated.length - 1].text === '正在思考中...') {
                             updated.pop();
                         }
                         if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
@@ -587,7 +593,7 @@ const ToolDetailPage = () => {
                 await streamRagAnswer(typeid, userInput, (chunk) => {
                     setChatMessages((prev) => {
                         const updated = [...prev];
-                        if (updated.length > 0 && updated[updated.length - 1].text === '🤖 正在思考中...') {
+                        if (updated.length > 0 && updated[updated.length - 1].text === '正在思考中...') {
                             updated.pop();
                         }
                         if (updated.length === 0 || updated[updated.length - 1].sender !== 'bot') {
@@ -606,12 +612,32 @@ const ToolDetailPage = () => {
                     title: '发送失败',
                     content: error.response?.data?.message || error.message || '服务器错误',
                 });
-                setChatMessages((prev) => prev.filter((m) => m.text !== '🤖 正在思考中...'));
+                setChatMessages((prev) => prev.filter((m) => m.text !== '正在思考中...'));
                 setLoading(false);
             }
         }
 
 
+    };
+    const downloadDocx = (filename, content) => {
+        const paragraphs = content.split('\n').map(line =>
+            new DocParagraph({
+                children: [new TextRun(line)],
+            })
+        );
+
+        const doc = new Document({
+            sections: [
+                {
+                    properties: {},
+                    children: paragraphs,
+                },
+            ],
+        });
+
+        Packer.toBlob(doc).then(blob => {
+            saveAs(blob, filename.endsWith('.docx') ? filename : `${filename}.docx`);
+        });
     };
 
 
@@ -723,14 +749,14 @@ const ToolDetailPage = () => {
                                         type: msg.sender === 'user' ? 'user' : 'bot',
                                         placement: msg.sender === 'user' ? 'end' : 'start',
                                         typing:
-                                            msg.text === '🤖 正在思考中...'
+                                            msg.text === '正在思考中...'
                                                 ? { step: 5, interval: 20, suffix: <>💗</> }
                                                 : false,
                                         classNames: {
                                             content:
                                                 msg.sender === 'user'
                                                     ? ''
-                                                    : msg.text === '🤖 正在思考中...'
+                                                    : msg.text === '正在思考中...'
                                                         ? styles.loadingMessage
                                                         : styles.bubbleContent,
                                         },
@@ -819,6 +845,36 @@ const ToolDetailPage = () => {
                                     remarkPlugins={[remarkGfm]}
                                     rehypePlugins={[rehypeHighlight]}
                                 />
+                                {cases && cases.length > 0 && (
+                                    <div style={{ marginTop: 32 }}>
+                                        <Title level={5}>相似案例下载</Title>
+                                        <ul>
+                                            {cases.map((c, idx) => (
+                                                <li key={idx}>
+                                                    <a
+                                                        href="#"
+                                                        onClick={async (e) => {
+                                                            e.preventDefault();
+                                                            try {
+                                                                const res = await getCasesDetail('law_templates', c.id);
+                                                                console.log('响应数据：', res.data);
+                                                                const { filename, content } = res.data[0]?.payload || {};
+                                                                downloadDocx(filename, content);
+                                                            } catch (err) {
+                                                                console.error('下载失败:', err);
+                                                            }
+                                                        }}
+                                                    >
+                                                        <b>{c.title}</b>
+                                                    </a>
+
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
+
+
                             </>
                         ) : (
                             // 初始问卷渲染区域（不变）

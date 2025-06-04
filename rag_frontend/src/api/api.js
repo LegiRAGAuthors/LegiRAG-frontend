@@ -137,7 +137,18 @@ export const streamMessage = async (id, question, onChunk) => {
 
 
 
-
+export const getCasesDetail = async (collection_name, id) => {
+    const token = getToken();
+    return api.get('/upload/get_data', {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+        params: {
+            collection_name,
+            id,
+        },
+    });
+};
 
 // Suggest Report 相关 API
 export const getAllReports = async () => {

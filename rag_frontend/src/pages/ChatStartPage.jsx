@@ -371,11 +371,11 @@ function ChatStartPage() {
               items={chatMessages.map((msg) => ({
                 content: msg.text,
                 type: msg.sender === 'user' ? 'user' : 'assistant',
-                typing: msg.text === '🤖 正在思考中...'
+                typing: msg.text === '正在思考中...'
                   ? { step: 5, interval: 100, suffix: <>💬</> }
                   : false,
                 classNames: {
-                  content: msg.text === '🤖 正在思考中...' ? styles.loadingMessage : '',
+                  content: msg.text === '正在思考中...' ? styles.loadingMessage : '',
                 },
                 footer:
                   msg.sender === 'bot' && msg.reference ? (
