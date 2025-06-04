@@ -1,92 +1,155 @@
-# Iterate3_frontend
 
 
+# RAG应用（LegiRAG ）前端
 
-## Getting started
+LegiRAG项目旨在结合RAG（Retrieval-Augmented Generation）技术，提升大模型在法律领域的准确性与可靠性。项目采用 ChromaDB 构建向量数据库，提供高效的检索能力，并以智谱 AI 作为基础大模型。通过检索相关法律条款与材料，生成针对性的提示词（prompt），以引导大模型输出更符合法律应用场景的优质结果。
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+本仓库为 LegiRAG 的前端代码。 
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## 目录
 
-## Add your files
+- [上手指南](#上手指南)
+  - [开发前的配置要求](#开发前的配置要求)
+  - [安装步骤](#安装步骤)
+- [文件目录说明](#文件目录说明)
+- [开发的架构](#开发的架构)
+- [使用到的框架](#使用到的框架)
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+### 上手指南
+
+###### 开发前的配置要求
+
+1. node 20.15.0
+1. npm 10.7.0
+
+###### **安装步骤**
+
+1. 安装`Node.js` 和`npm`
+
+1. Clone the repo
+
+```sh
+git clone ssh://git@172.29.4.49:8888/2025seiii-102-IterateX/iterate3_frontend.git
+```
+
+3. 进入`iterate3_frontend`目录并运行：
 
 ```
-cd existing_repo
-git remote add origin http://172.29.4.49/2025seiii-102-IterateX/iterate3_frontend.git
-git branch -M master
-git push -uf origin master
+(cd iterate3_frontend)
+../iterate3_frontend> npm install
+../iterate3_frontend cd rag_frontend
+../iterate3_frontend/rag_frontend> npm install
 ```
 
-## Integrate with your tools
+4. 如果需要运行前端项目的话：
 
-- [ ] [Set up project integrations](http://172.29.4.49/2025seiii-102-IterateX/iterate3_frontend/-/settings/integrations)
+```
+../iterate3_frontend/rag_frontend> npm run dev
+```
 
-## Collaborate with your team
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
 
-## Test and Deploy
+### 文件目录说明
 
-Use the built-in continuous integration in GitLab.
+核心代码在`\iterate3_frontend\rag_frontend\src`目录下，以下为该目录中的结构:
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+```
+\iterate3_frontend\rag_frontend\src
+│  App.css
+│  App.jsx
+│  index.css
+│  main.jsx
+│
+├─api
+│      api.js
+│
+├─assets
+│      book.svg
+│      law_book.svg
+│      passed_exam.svg
+│      react.svg
+│      suggestioncard.png
+│      undraw_agreement.svg
+│      undraw_books_wxzz.svg
+│      undraw_file.svg
+│      undraw_online-article.svg
+│      undraw_steps.svg
+│
+├─components
+│      ChatBot.jsx
+│      Login.jsx
+│      MockData.jsx
+│      Navbar.jsx
+│      Register.jsx
+│      SideBarLayout.jsx
+│      UserOption.css
+│
+├─pages
+│      AnimatedTypingText.module.css
+│      AuthPage.css
+│      ChatPage.jsx
+│      ChatStartPage.jsx
+│      CustomSelect.css
+│      HelperDetailPage.jsx
+│      HelperPage.jsx
+│      KnowledgeChoosePage.jsx
+│      KnowledgeManagementPage.tsx
+│      LoginPage.jsx
+│      RegisterPage.jsx
+│      testtoolPage.jsx
+│      TodoPage.css
+│      TodoPage.jsx
+│      ToolDetailPage.jsx
+│      ToolPage.jsx
+│
+└─utils
+        eventBus.jsx
 
-***
+```
 
-# Editing this README
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### 开发的架构 
 
-## Name
-Choose a self-explaining name for your project.
+1. **项目架构特点**：
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+- 采用SPA（单页面应用）架构，使用轻量级状态管理方案，混合使用CSS模块和Antd的样式系统。
+- 分层架构：
+  - API层：api目录封装所有网络请求
+  - 组件层：components目录包含可复用UI组件
+  - 页面层：pages目录实现具体业务页面
+- 功能模块化：
+  - 登录/注册模块（Login/Register组件）
+  - 聊天主模块（ChatPage/ChatStartPage）
+  - 历史会话管理模块
+  - Markdown渲染模块
+  - 衍生应用如文书生成、法律助手等
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+2. **状态管理**：
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+- 本地状态管理：使用React Hooks进行组件级状态管理
+- 全局状态：通过URL参数和localStorage传递部分状态（如token/username）
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+3. **代码组织特点**：
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+- 功能优先的目录结构
+- 组件与样式文件保持同名
+- API请求统一封装
+- 路由级代码分割（通过页面级组件划分）
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+### 使用到的框架
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+- [React](https://react.dev/)
+- [Vite](https://cn.vitejs.dev/)
+- [Ant Design](https://ant.design/index-cn/)
+- [Ant Design X ](https://ant-design-x.antgroup.com/index-cn)
+- [react-markdown - npm](https://www.npmjs.com/package/react-markdown)
+- [react-router-dom - npm](https://www.npmjs.com/package/react-router-dom)
+- [Axios](https://www.axios-http.cn/)
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
 
-## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+
