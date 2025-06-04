@@ -34,7 +34,9 @@ describe('登录页集成测试', () => {
 
     await userEvent.type(screen.getByPlaceholderText('用户名'), 'testuser');
     await userEvent.type(screen.getByPlaceholderText('密码'), 'password');
-    await userEvent.click(screen.getByText('Log In Now'));
+    // await userEvent.click(screen.getByText('登录'));
+    // screen.getByRole('button', { name: '登 录' })
+    await userEvent.click(screen.getByRole('button', { name: '登 录' }));
 
     await waitFor(() => {
       expect(localStorage.getItem('token')).toBe('mocked_access_token');
@@ -52,7 +54,7 @@ describe('登录页集成测试', () => {
       </MemoryRouter>
     );
 
-    await userEvent.click(screen.getByText('Log In Now'));
+    await userEvent.click(screen.getByRole('button', { name: '登 录' }));
     expect(await screen.findAllByText('请输入用户名')).toHaveLength(1);
   });
 });

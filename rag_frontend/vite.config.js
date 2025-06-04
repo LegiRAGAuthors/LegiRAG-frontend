@@ -1,11 +1,34 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+// import { defineConfig } from 'vite';
+// import react from '@vitejs/plugin-react';
 
-export default defineConfig({
-  plugins: [react()],
+// export default defineConfig({
+//   plugins: [react()],
+//   test: {
+//     globals: true,
+//     environment: 'jsdom',
+//     setupFiles: './tests/setup.js',
+//     server: {
+//       deps: {
+//         inline: [
+//           "antd",
+//           "@ant-design/icons",
+//           "@ant-design/x",
+//           "antd-style",
+//         ]
+//       }
+//     }
+//   },
+// });
+
+// vitest.config.js
+export default {
   test: {
-    globals: true,
-    environment: 'jsdom', // 模拟浏览器环境
-    setupFiles: './tests/setup.js', // 初始化配置
-  },
-});
+    server: {
+      deps: {
+        inline: [
+          "antd"
+        ]
+      }
+    }
+  }
+}

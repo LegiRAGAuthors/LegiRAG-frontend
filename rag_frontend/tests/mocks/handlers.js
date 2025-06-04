@@ -41,3 +41,10 @@ export const handlers = [
       });
   })
 ];
+
+// npm test -- --run C:\Users\sunny\Desktop\大三下\软工3\迭代3\iterate3_frontend\rag_frontend\tests\Login.test.jsx --testNamePattern="应处理表单验证错误"
+// npm test --testNamePattern="应成功登录并跳转到聊天页"
+
+// npm test -- --run path/to/LoginPage.test.tsx --testNamePattern="应处理表单验证错误"
+
+// npm test -- --run C:\Users\sunny\Desktop\大三下\软工3\迭代3\iterate3_frontend\rag_frontend\tests\chatStart.test.jsx
