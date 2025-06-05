@@ -1,0 +1,31 @@
+.markdown-body {
+    line-height: 1.5;
+    font-size: 14px;
+}
+
+.markdown-body p {
+    margin: 0 0 4px 0;
+    /* 减小段落间距 */
+}
+
+.markdown-body ul,
+.markdown-body ol {
+    margin: 0 0 4px 1.5em;
+    /* 减小列表前后间距 */
+    padding-left: 1.2em;
+}
+
+.markdown-body li {
+    margin: 0 0 2px 0;
+    /* 缩小列表项间距 */
+}
+
+.markdown-body h6,
+.markdown-body h5,
+.markdown-body h4,
+.markdown-body h3,
+.markdown-body h2,
+.markdown-body h1 {
+    margin: 4px 0;
+    /* 缩小标题间距 */
+}

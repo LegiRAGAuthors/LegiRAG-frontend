@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useParams } from 'react-router-dom';
 import rehypeHighlight from 'rehype-highlight';
+import './Answer.css';
 
 import { ApiOutlined, LinkOutlined, SearchOutlined } from '@ant-design/icons';
 import {

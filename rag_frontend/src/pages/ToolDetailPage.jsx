@@ -840,11 +840,14 @@ const ToolDetailPage = () => {
                                     </Button>
                                 </div>
 
-                                <ReactMarkdown
-                                    children={reportContent}
-                                    remarkPlugins={[remarkGfm]}
-                                    rehypePlugins={[rehypeHighlight]}
-                                />
+                                <div style={{ fontSize: '15px', lineHeight: 1.8 }}>
+                                    <ReactMarkdown
+                                        children={reportContent}
+                                        remarkPlugins={[remarkGfm]}
+                                        rehypePlugins={[rehypeHighlight]}
+                                    />
+                                </div>
+
                                 {cases && cases.length > 0 && (
                                     <div style={{ marginTop: 32 }}>
                                         <Title level={5}>相似案例下载</Title>
